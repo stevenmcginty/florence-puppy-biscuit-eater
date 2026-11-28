@@ -60,7 +60,8 @@
   var hemi, sun, sky, weather, fxs, flo = null, floRoot, petObj = null, petId = 'none', trailObj = null, trailId = 'none', crew = null;
   var sleighObj = null, stageObj = null, finaleObj = null, finaleOn = false;
   var worldRoot, chunkRoot, obRoot, pkRoot, gateRoot, coinMesh, speedLines = null;
-  var blobFlo = null, blobPet = null, blobCrew = [null, null, null];
+  var blobFlo = null, blobPet = null, blobSis = null, blobCrew = [null, null, null];
+  var character = 'florence', heroCache = {}, sis = null, sisRoot = null;     // round 2: 'florence' | 'delilah' | 'sisters'
   var inited = false, rafId = 0, lastTs = 0, started = false;
   var Qs = {};                                    // URL params
   var tierNow = 'medium', tierTop = 'high', tierAuto = true;
@@ -85,6 +86,7 @@
     Qs.dist = q('dist') !== null ? parseFloat(q('dist')) : null; Qs.give = q('give'); Qs.seed = q('seed') !== null ? parseInt(q('seed'), 10) : null;
     Qs.fps = q('fps') === '1'; Qs.quality = q('quality'); Qs.dyn = q('dyn') !== '0'; Qs.bot = q('bot') === '1'; Qs.dance = q('dance') === '1';
     Qs.ts = q('timescale') !== null ? parseFloat(q('timescale')) : 1;
+    Qs.char = q('char');
   }
 
   function qualityWanted() {
@@ -978,7 +980,7 @@
     caught.t += rdt;
     if (!caught.smiled && caught.t > 0.3) {
       caught.smiled = true;
-      if (flo) { flo.setSmile(true); setAnim('caught'); }
+      if (flo) { if (character !== 'delilah') flo.setSmile(true); setAnim('caught'); }
       if (fxs) { V3a.set(pl.x, 1.4, 0.2); fxs.burst('confetti', V3a); }
     }
     if (caught.t > 1.7 && !runEnded) endRun('caught');
@@ -1144,6 +1146,7 @@
       flo.object3d.position.set(0, 0, 0); flo.object3d.rotation.set(0, 0, 0);
       flo.setSmile(false); flo.setUmbrella(false); flo.setBlink(false); flo.setParasol(false); flo.setBigHead(false); flo.setGiant(false); flo.setGhost(false);
     }
+    if (sis) { sis.setBlink(false); sis.setParasol(false); sisBlink = sisParasol = false; sisCur = ''; sisWant = ''; sisSnap = true; }
     sl.on = false; sl.outT = 0; fin.on = false; fin.phase = 0; caught.on = false; finaleLock = false;
     if (sleighObj) sleighObj.object3d.visible = false;
     if (finaleObj) finaleObj.object3d.visible = false;
@@ -1172,6 +1175,7 @@
   function applyEquipment(eq) {
     eq = eq || GD.save.get('equipped', null) || {};
     var outfit = eq.outfit || 'classic';
+    setCharacter(resolveCharacter(eq.character));
     if (flo && flo.__outfit !== outfit) { try { flo.setOutfit(outfit); } catch (e) { warnOnce('outfit', 'setOutfit failed'); } flo.__outfit = outfit; }
     setPet(eq.pet || 'none'); setTrail(eq.trail || 'none');
   }
@@ -1195,6 +1199,72 @@
       if (t === undefined) { try { t = AC.makeTrail(id); } catch (e) { t = null; warnOnce('trail' + id, 'makeTrail(' + id + ') failed: ' + e); } trailCache[id] = t; }
       if (t) { trailObj = t; scene.add(t.object3d); }
     }
+  }
+
+
+  /* ================================================================ characters (Florence / Delilah / the sisters duo) */
+  var sisSide = 1, sisX = 0, sisY = 0, sisZ = 0.7, sisVx = 0, sisWant = '', sisCur = '', sisT = 0, sisSnap = true, sisBlink = false, sisParasol = false, sighT = 6;
+  function resolveCharacter(id) {
+    var c = id || Qs.char || GD.save.get('character', 'florence');
+    if (c !== 'delilah' && c !== 'sisters') c = 'florence';
+    if (c === 'sisters' && !id && !Qs.char && !GD.save.get('sistersUnlocked', false)) c = 'florence';
+    return c;
+  }
+  function getModel(kind) {
+    var m = heroCache[kind];
+    if (m === undefined) {
+      var eq = GD.save.get('equipped', null) || {}, outfit = kind === 'florence' ? (eq.outfit || 'classic') : 'classic';
+      try { m = AC.makeFlorence(kind === 'florence' ? { outfit: outfit } : { outfit: outfit, character: kind }); } catch (e) { m = null; warnOnce('model' + kind, 'makeFlorence(' + kind + ') failed: ' + e); }
+      if (m) m.__outfit = outfit;
+      heroCache[kind] = m;
+    }
+    return m;
+  }
+  function cleanModel(m) {
+    if (!m) return;
+    m.setSmile(false); m.setUmbrella(false); m.setBlink(false); m.setParasol(false); m.setBigHead(false); m.setGiant(false); m.setGhost(false);
+  }
+  function setCharacter(c) {
+    character = c; S.character = c;
+    var m = getModel(c === 'delilah' ? 'delilah' : 'florence') || getModel('florence');
+    if (m && m !== flo) {
+      if (flo) { cleanModel(flo); floRoot.remove(flo.object3d); }
+      flo = m; floRoot.add(flo.object3d); flo.object3d.position.set(0, 0, 0); flo.object3d.rotation.set(0, 0, 0);
+      curAnim = ''; blinkOn = false;
+    }
+    var sm = c === 'sisters' ? getModel('delilah') : null;
+    if (sis && sis !== sm) { cleanModel(sis); sisRoot.remove(sis.object3d); }
+    if (sm && sm !== sis) { sisRoot.add(sm.object3d); sm.object3d.position.set(0, 0, 0); sm.object3d.rotation.set(0, 0, 0); }
+    sis = sm; sisRoot.visible = !!sis; sisSnap = true; sisCur = ''; sisWant = ''; sisBlink = false; sisParasol = false;
+  }
+  function updateSister(dtv, rdt) {
+    if (!sis) return;
+    var sc = S.scene, hx, hy, hz, tx, tz, seated = sl.on && sl.phase >= 1 && sleighObj;
+    if (seated) { sleighObj.seat.getWorldPosition(V3b); hx = V3b.x; hy = V3b.y; hz = V3b.z; }
+    else { hx = floRoot.position.x; hy = floRoot.position.y; hz = floRoot.position.z; }
+    if (sc === 'lobby') { tx = hx + 0.95; tz = hz - 0.1; sisSide = 1; }
+    else if (sc === 'dance') { tx = hx - 1.1; tz = hz + 0.2; sisSide = -1; }
+    else if (sl.on) { tx = hx + 0.9; tz = hz + 0.25; sisSide = 1; }
+    else { sisSide = damp(sisSide, hx > 0.2 ? -1 : 1, 6, rdt); tx = hx + sisSide * 0.95; tz = hz + 0.7; }
+    var h = Math.min(rdt, 0.03);
+    if (sisSnap) { sisX = tx; sisY = hy; sisZ = tz; sisVx = 0; sisSnap = false; }
+    else {
+      sisVx += ((tx - sisX) * 70 - sisVx * 9) * h; sisX += sisVx * h;              // springy lag
+      sisY = damp(sisY, hy, 18, rdt); sisZ = damp(sisZ, tz, 8, rdt);
+    }
+    sisRoot.position.set(sisX, sisY, sisZ);
+    var seatedNow = !!seated;
+    sisRoot.rotation.set(0, seatedNow ? 0 : -clamp(Math.atan2(sisVx, Math.max(speed, 5)), -0.45, 0.45), seatedNow ? 0 : -clamp(sisVx * 0.04, -0.3, 0.3));
+    if (sc === 'lobby') sisRoot.scale.set(1, 1, 1); else sisRoot.scale.copy(floRoot.scale);
+    // she copies the hero's pose a moment later (a whole beat later in the Dance-Off)
+    var cur = curAnim;
+    if (cur && cur !== sisWant) { sisWant = cur; sisT = sc === 'dance' ? 60 / DANCE_BPM : 0.12; if (sisCur === '') sisT = 0; }
+    if (sisT > 0) { sisT -= rdt; if (sisT <= 0 && sisWant) { sisCur = sisWant; try { sis.play(sisWant); } catch (e) { warnOnce('sisanim', 'sister play failed'); } } }
+    else if (sisCur === '' && sisWant) { sisCur = sisWant; try { sis.play(sisWant); } catch (e) { /* ignore */ } }
+    if (blinkOn !== sisBlink) { sisBlink = blinkOn; sis.setBlink(blinkOn); }
+    var pr = curEvent === 'heatwave';
+    if (pr !== sisParasol) { sisParasol = pr; sis.setParasol(pr); }
+    sis.update(dtv, speed);
   }
 
   function enterLobby() {
@@ -1376,7 +1446,8 @@
       ct.px = Math.sin(ang) * d + (portrait ? 0 : 0.9); ct.py = (portrait ? 1.7 : 1.35) + 0.1 * Math.sin(lobbyT * 0.37); ct.pz = -Math.cos(ang) * d;
       ct.lx = portrait ? 0 : -0.15; ct.ly = portrait ? 0.62 : 1.0; ct.lz = 0; ct.fov = portrait ? 52 : 44; ct.lam = 3;
     } else if (caught.on || (sc === 'over' && !fin.on)) {
-      ct.px = 1.25; ct.py = 1.65; ct.pz = -3.5; ct.lx = 0; ct.ly = 1.15; ct.lz = 0; ct.fov = portrait ? 56 : 46; ct.lam = 3.2;
+      var bk = sis ? 1.4 : 1;           // the sisters both stay in frame
+      ct.px = 1.25 * bk; ct.py = 1.65; ct.pz = -3.5 * bk; ct.lx = sis ? sisX * 0.5 : 0; ct.ly = 1.15; ct.lz = 0; ct.fov = portrait ? 56 : 46; ct.lam = 3.2;
     } else if (sc === 'dance') {
       var f = portrait ? 1.4 : 1;
       ct.px = 2.3 * f; ct.py = 1.9 + 0.2 * f; ct.pz = -5.6 * f; ct.lx = portrait ? 0 : -1.5; ct.ly = portrait ? 0.15 : 1.1; ct.lz = 1.0; ct.fov = portrait ? 56 : 46; ct.lam = 2.6;
@@ -1512,10 +1583,11 @@
     var sc = S.scene, gy = sl.on ? 0 : pl.sup;
     if (petObj) {
       var want = pl.x > 1.4 ? -1 : (pl.x < -1.4 ? 1 : petSide);
+      if (sis) want = sisSide >= 0 ? -1 : 1;                       // the sister takes the near side, the pet the far one
       petSide = damp(petSide, want >= 0 ? 1 : -1, 5, rdt);
       var o = petObj.object3d;
       o.visible = !sl.on;
-      if (sc === 'lobby') o.position.set(0.95, 0, -0.1);
+      if (sc === 'lobby') o.position.set(sis ? -0.95 : 0.95, 0, -0.1);
       else if (sc === 'dance') o.position.set(pl.x + 1.1, 0, 0.4);
       else o.position.set(pl.x + petSide * 0.95, gy, -0.3);
       o.rotation.y = sc === 'lobby' ? -0.35 : (sc === 'dance' ? Math.PI * 0.8 : 0);
@@ -1544,6 +1616,11 @@
       blobPet.visible = !!pv;
       if (pv) { blobPet.position.set(petObj.object3d.position.x, gy + 0.03, petObj.object3d.position.z); blobPet.scale.set(0.55, 0.55, 0.55); }
     }
+    if (blobSis) {
+      var sv = on && sis;
+      blobSis.visible = !!sv;
+      if (sv) { var ss = 0.85 * (1 - clamp((sisY - gy) * 0.16, 0, 0.55)); blobSis.position.set(sisX, gy + 0.03, sisZ); blobSis.scale.set(ss, ss, ss); }
+    }
     var cv = on && crew && crew.object3d.visible;
     for (var i = 0; i < 3; i++) {
       var b = blobCrew[i]; if (!b) continue;
@@ -1560,6 +1637,7 @@
     syncActors(gdt); syncCoinMesh();
     resolveAnim();
     updatePlayerVisuals(gdt, rdt);
+    updateSister(gdt, rdt);
     updatePetTrail(gdt, rdt);
     updateCrew(gdt, rdt);
     updateBlobs();
@@ -1638,6 +1716,7 @@
       frameDtV = gdt;
       GD.uniforms.time.value += gdt;
       lobbyT += rdt;
+      if (sc === 'lobby') { sighT -= rdt; if (sighT <= 0) { sighT = 9 + Math.random() * 6; sfx(character === 'delilah' ? 'giggle' : 'sigh', { vol: 0.6 }); } }
       if (sc !== 'lobby') advanceFrame(gdt, rdt);
     }
     updateVisuals(gdt, rdt, false);
@@ -1970,9 +2049,10 @@
       return {
         tier: tierNow, pr: currentPR(), prLevel: prLevel, calls: i.render.calls, tris: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures,
         programs: i.programs ? i.programs.length : 0, td: td, speed: speed, scene: S.scene, chunks: chunks.length, obstacles: obs.length, coinsAlive: cTail - cHead, free: fN,
-        shadows: renderer.shadowMap.enabled, post: P ? P.info() : null, fps: fpsShown, bot: debugOn.bot
+        character: character, sister: !!(sis && sisRoot.visible), shadows: renderer.shadowMap.enabled, post: P ? P.info() : null, fps: fpsShown, bot: debugOn.bot
       };
     },
+    character: function (id) { Qs.char = id; var c = resolveCharacter(id); if (!sl.on) setCharacter(c); return c; },
     obCount: function () { return obs.length; },
     scene: function () { return scene; }, camera: function () { return camera; },
     sleighNow: function () { startSleigh(8 + perks.sleighBonus); },
@@ -2004,11 +2084,9 @@
     weather = safe('createWeather', function () { return AW.createWeather(); }); if (weather) scene.add(weather.object3d);
     fxs = safe('createFX', function () { return AC.createFX(); }); if (fxs) scene.add(fxs.object3d);
     floRoot = new THREE.Group(); scene.add(floRoot);
-    var eq = GD.save.get('equipped', null) || {};
-    flo = safe('makeFlorence', function () { return AC.makeFlorence({ outfit: eq.outfit || 'classic' }); });
+    sisRoot = new THREE.Group(); sisRoot.visible = false; scene.add(sisRoot);
+    safe('setCharacter', function () { setCharacter(resolveCharacter()); });
     if (!flo) { if (window.GD_bootFail) window.GD_bootFail('Florence could not get dressed.<br><a href="../index.html">Back to Florence&rsquo;s Games</a>'); return; }
-    flo.__outfit = eq.outfit || 'classic';
-    floRoot.add(flo.object3d);
     crew = safe('makeCrew', function () { return AC.makeCrew('winter'); }); if (crew) { crew.object3d.visible = false; scene.add(crew.object3d); }
     sleighObj = safe('makeSleigh', function () { return AC.makeSleigh(); }); if (sleighObj) { sleighObj.object3d.visible = false; scene.add(sleighObj.object3d); }
     stageObj = safe('createDanceStage', function () { return AW.createDanceStage(); }); if (stageObj) { stageObj.object3d.visible = false; scene.add(stageObj.object3d); }
@@ -2021,7 +2099,7 @@
     }
     var blobRoot = new THREE.Group(); scene.add(blobRoot);
     var mkBlob = function () { var b = safe('makeBlobShadow', function () { return AC.makeBlobShadow(); }); if (b) blobRoot.add(b); return b; };
-    blobFlo = mkBlob(); blobPet = mkBlob(); blobCrew[0] = mkBlob(); blobCrew[1] = mkBlob(); blobCrew[2] = mkBlob();
+    blobFlo = mkBlob(); blobPet = mkBlob(); blobSis = mkBlob(); blobCrew[0] = mkBlob(); blobCrew[1] = mkBlob(); blobCrew[2] = mkBlob();
     speedLines = safe('speedLines', makeSpeedLines); if (speedLines) scene.add(speedLines);
     if (Qs.fps) { DEV_FPS = document.createElement('div'); DEV_FPS.style.cssText = 'position:fixed;left:6px;top:4px;z-index:40;color:#fff;font:11px/1.3 monospace;white-space:pre;pointer-events:none;text-shadow:0 1px 2px #000'; document.body.appendChild(DEV_FPS); }
     applyTier(pickTier());
@@ -2043,6 +2121,10 @@
       if (q !== lastQ && P) { lastQ = q; applyTier(pickTier()); gov.settle = 1.5; prLevel = 0; doResize(true); }
     });
     GD.bus.on('equipped:changed', function () { if (S.scene === 'lobby') applyEquipment(previewCfg); });
+    GD.bus.on('character:changed', function (d) {
+      if (d && d.character) { var m = {}; if (previewCfg) for (var k in previewCfg) m[k] = previewCfg[k]; m.character = d.character; previewCfg = m; }
+      if (S.scene === 'lobby') applyEquipment(previewCfg);
+    });
 
     /* build every season's prefab library now, while the loading panel is still up, so the first run has no hitch */
     safe('prewarm', function () { if (AW.prewarm) AW.prewarm(); });

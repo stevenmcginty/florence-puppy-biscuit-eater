@@ -474,6 +474,10 @@
     'float hs( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }',
     'float vn( vec2 p ) { vec2 i = floor( p ); vec2 f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( hs( i ), hs( i + vec2( 1.0, 0.0 ) ), f.x ), mix( hs( i + vec2( 0.0, 1.0 ) ), hs( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }',
     'float fbm( vec2 p ) { float s = 0.0; float a = 0.5; for ( int i = 0; i < 4; i++ ) { s += a * vn( p ); p = p * 2.03 + 7.1; a *= 0.5; } return s; }',
+    'float az;',
+    'float NZ( float f ) { return floor( f * 6.2831853 + 0.5 ); }',
+    'float AZ( float f ) { return az * NZ( f ) / 6.2831853; }',
+    'float vnp( vec2 p, float N ) { vec2 i = floor( p ); vec2 f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); float i0 = mod( i.x, N ); float i1 = mod( i.x + 1.0, N ); return mix( mix( hs( vec2( i0, i.y ) ), hs( vec2( i1, i.y ) ), f.x ), mix( hs( vec2( i0, i.y + 1.0 ) ), hs( vec2( i1, i.y + 1.0 ) ), f.x ), f.y ); }',
     'float batShape( vec2 p, float flap ) {',
     '  float body = smoothstep( 0.22, 0.12, length( p * vec2( 2.2, 1.0 ) ) );',
     '  float wy = ( 0.5 - 0.8 * abs( p.x ) ) + flap * 0.55 * abs( p.x );',
@@ -481,8 +485,8 @@
     '  return max( body, wing );',
     '}',
     'vec3 starField( vec3 d, float y ) {',
-    '  vec2 sp = vec2( atan( d.x, -d.z ) * 62.0, asin( clamp( d.y, -1.0, 1.0 ) ) * 62.0 );',
-    '  vec2 cell = floor( sp ); float r = hs( cell ); vec2 f = fract( sp ) - 0.5;',
+    '  vec2 sp = vec2( AZ( 62.0 ), asin( clamp( d.y, -1.0, 1.0 ) ) * 62.0 );',
+    '  vec2 cell = floor( sp ); cell.x = mod( cell.x, NZ( 62.0 ) ); float r = hs( cell ); vec2 f = fract( sp ) - 0.5;',
     '  vec2 jit = ( vec2( hs( cell + 1.7 ), hs( cell + 3.1 ) ) - 0.5 ) * 0.5;',
     '  float star = step( 0.964, r ) * smoothstep( 0.2, 0.0, length( f - jit ) );',
     '  float tw = 0.55 + 0.45 * sin( uTime * 2.2 + r * 60.0 );',
@@ -492,7 +496,7 @@
     'void main() {',
     '  vec3 d = normalize( vD );',
     '  float y = d.y;',
-    '  float az = atan( d.x, -d.z );',
+    '  az = atan( d.x, -d.z );',
     '  y += sin( az * 70.0 + uTime * 4.0 ) * 0.0016 * uEv.z * smoothstep( 0.12, 0.0, abs( y ) );',
     '  vec3 fogc = uBot;',
     '  vec3 col = mix( uBot, uMid, smoothstep( -0.02, 0.2, y ) );',
@@ -520,7 +524,7 @@
     '      col = mix( col, cc * mix( 1.1, 0.4, storm ), puff * smoothstep( 0.0, 0.08, y ) * uW.y );',
     '    }',
     '    if ( uW.w > 0.004 ) {',
-    '      float c = fbm( vec2( az * 3.2 + uTime * 0.01, y * 11.0 ) );',
+    '      float c = vnp( vec2( AZ( 3.0 ) + uTime * 0.01, y * 11.0 ), NZ( 3.0 ) ) * 0.55 + vnp( vec2( AZ( 6.0 ) + uTime * 0.02, y * 22.0 + 7.0 ), NZ( 6.0 ) ) * 0.3 + vnp( vec2( AZ( 12.0 ) + uTime * 0.04, y * 44.0 + 3.0 ), NZ( 12.0 ) ) * 0.15;',
     '      float puff = smoothstep( 0.5, 0.72, c ) * smoothstep( 0.0, 0.05, y ) * smoothstep( 0.7, 0.2, y );',
     '      vec3 cc = mix( vec3( 0.07, 0.025, 0.14 ), vec3( 1.0, 0.45, 0.12 ), smoothstep( 0.62, 0.5, c ) * smoothstep( 0.35, 0.0, y ) * 0.7 );',
     '      col = mix( col, cc, puff * uW.w * 0.9 );',
@@ -549,10 +553,10 @@
     '    if ( y > 0.02 ) {',
     '      for ( int k = 0; k < 3; k++ ) {',
     '        float kf = float( k );',
-    '        float base = 0.2 + 0.07 * kf + 0.05 * sin( az * 2.1 + uTime * 0.06 + kf * 2.0 ) + 0.02 * sin( az * 5.3 - uTime * 0.1 );',
+    '        float base = 0.2 + 0.07 * kf + 0.05 * sin( az * 2.0 + uTime * 0.06 + kf * 2.0 ) + 0.02 * sin( az * 5.0 - uTime * 0.1 );',
     '        float ay = ( y - base ) / ( 0.07 + 0.02 * kf );',
     '        float band = exp( -ay * ay * ( ay < 0.0 ? 5.0 : 1.4 ) );',
-    '        float ray = 0.3 + 0.7 * vn( vec2( az * ( 22.0 + kf * 6.0 ) + kf * 7.0 + uTime * 0.08, y * 2.0 ) );',
+    '        float ray = 0.3 + 0.7 * vnp( vec2( AZ( 22.0 + kf * 6.0 ) + kf * 7.0 + uTime * 0.08, y * 2.0 ), NZ( 22.0 + kf * 6.0 ) );',
     '        float pulse = 0.65 + 0.35 * sin( uTime * 0.35 + az * 3.0 + kf * 1.7 );',
     '        vec3 cc = mix( vec3( 0.08, 1.0, 0.5 ), vec3( 0.6, 0.3, 1.0 ), smoothstep( 0.26, 0.5, y + kf * 0.02 ) );',
     '        ac += cc * band * ray * pulse * ( 0.9 - kf * 0.2 );',
@@ -562,19 +566,19 @@
     '    col += ac * aur * 0.62 * uW.x;',
     /* mountains / forest / village / tree */
     '    if ( y < 0.45 ) {',
-    '      float rA = 0.0 + 0.07 * vn( vec2( az * 3.1 + 2.0, 1.3 ) ) + 0.028 * vn( vec2( az * 9.0, 4.0 ) );',
+    '      float rA = 0.0 + 0.07 * vnp( vec2( AZ( 3.0 ) + 2.0, 1.3 ), NZ( 3.0 ) ) + 0.028 * vnp( vec2( AZ( 9.0 ), 4.0 ), NZ( 9.0 ) );',
     '      float mA = smoothstep( rA + 0.003, rA - 0.003, y );',
     '      float snowA = smoothstep( rA - 0.03, rA, y );',
     '      vec3 cA = mix( vec3( 0.035, 0.04, 0.2 ), vec3( 0.42, 0.5, 0.95 ), snowA * snowA * 0.9 );',
     '      cA = mix( cA, fogc, 0.12 + 0.88 * smoothstep( rA - 0.06, rA - 0.2, y ) );',
     '      col = mix( col, cA, mA * uW.x );',
-    '      float tri = 1.0 - abs( fract( az * 64.0 ) * 2.0 - 1.0 );',
-    '      float hv = 0.4 + 0.6 * hs( vec2( floor( az * 64.0 ), 3.0 ) );',
-    '      float rB = -0.045 + 0.025 * vn( vec2( az * 6.0 + 9.0, 2.0 ) ) + 0.024 * tri * hv;',
+    '      float tri = 1.0 - abs( fract( AZ( 64.0 ) ) * 2.0 - 1.0 );',
+    '      float hv = 0.4 + 0.6 * hs( vec2( mod( floor( AZ( 64.0 ) ), NZ( 64.0 ) ), 3.0 ) );',
+    '      float rB = -0.045 + 0.025 * vnp( vec2( AZ( 6.0 ) + 9.0, 2.0 ), NZ( 6.0 ) ) + 0.024 * tri * hv;',
     '      float mB = smoothstep( rB + 0.002, rB - 0.002, y );',
     '      vec3 cB = mix( vec3( 0.025, 0.03, 0.1 ), fogc, 0.18 + 0.7 * smoothstep( rB - 0.03, rB - 0.15, y ) );',
-    '      vec2 wc = floor( vec2( az * 190.0, y * 190.0 ) );',
-    '      float win = step( 0.982, hs( wc ) ) * smoothstep( 0.42, 0.0, length( fract( vec2( az * 190.0, y * 190.0 ) ) - 0.5 ) ) * step( y, rB - 0.006 ) * step( rB - 0.05, y ) * ( 0.7 + 0.3 * sin( uTime * 3.0 + hs( wc + 2.0 ) * 30.0 ) );',
+    '      vec2 wc = floor( vec2( AZ( 190.0 ), y * 190.0 ) ); wc.x = mod( wc.x, NZ( 190.0 ) );',
+    '      float win = step( 0.982, hs( wc ) ) * smoothstep( 0.42, 0.0, length( fract( vec2( AZ( 190.0 ), y * 190.0 ) ) - 0.5 ) ) * step( y, rB - 0.006 ) * step( rB - 0.05, y ) * ( 0.7 + 0.3 * sin( uTime * 3.0 + hs( wc + 2.0 ) * 30.0 ) );',
     '      cB += vec3( 1.0, 0.62, 0.2 ) * win * 3.0;',
     '      col = mix( col, cB, mB * uW.x );',
     /* giant tree dead ahead */
@@ -598,17 +602,17 @@
     '    float ga = az - 0.35;',
     '    col += vec3( 1.0, 0.5, 0.55 ) * exp( -( ga * ga / 0.18 + pow( ( y - 0.0 ) / 0.16, 2.0 ) ) ) * 0.5 * uW.y * ( 1.0 - uEv.y * 0.8 );',
     '    if ( y < 0.2 ) {',
-    '      float rA = 0.005 + 0.06 * vn( vec2( az * 2.2 + 3.0, 8.0 ) ) + 0.02 * vn( vec2( az * 7.0, 2.0 ) );',
+    '      float rA = 0.005 + 0.06 * vnp( vec2( AZ( 2.0 ) + 3.0, 8.0 ), NZ( 2.0 ) ) + 0.02 * vnp( vec2( AZ( 7.0 ), 2.0 ), NZ( 7.0 ) );',
     '      float mA = smoothstep( rA + 0.003, rA - 0.003, y );',
     '      vec3 cA = mix( vec3( 0.62, 0.42, 0.78 ), fogc, 0.4 + 0.6 * smoothstep( rA - 0.04, rA - 0.15, y ) );',
     '      col = mix( col, cA, mA * uW.y );',
-    '      float fq = az * 11.0 + 0.4 * vn( vec2( az * 4.0, 2.0 ) ); float cell = floor( fq ); float rn = hs( vec2( cell, 5.0 ) );',
+    '      float fq = AZ( 11.0 ) + 0.4 * vnp( vec2( AZ( 4.0 ), 2.0 ), NZ( 4.0 ) ); float cell = mod( floor( fq ), NZ( 11.0 ) ); float rn = hs( vec2( cell, 5.0 ) );',
     '      float bump = pow( max( 0.0, 1.0 - pow( abs( fract( fq ) - 0.5 ) * 2.0, 2.4 ) ), 0.7 );',
-    '      float rB = -0.04 + 0.022 * vn( vec2( az * 5.0, 6.0 ) ) + 0.028 * bump * ( 0.5 + 0.8 * rn ) + 0.012 * vn( vec2( az * 17.0, 3.0 ) );',
+    '      float rB = -0.04 + 0.022 * vnp( vec2( AZ( 5.0 ), 6.0 ), NZ( 5.0 ) ) + 0.028 * bump * ( 0.5 + 0.8 * rn ) + 0.012 * vnp( vec2( AZ( 17.0 ), 3.0 ), NZ( 17.0 ) );',
     '      float mB = smoothstep( rB + 0.002, rB - 0.002, y );',
     '      vec3 cB = mix( vec3( 0.2, 0.1, 0.32 ), fogc, 0.18 + 0.75 * smoothstep( rB - 0.02, rB - 0.14, y ) );',
     '      col = mix( col, cB, mB * uW.y );',
-    '      float fq2 = az * 30.0; float c2 = floor( fq2 ); float r2 = hs( vec2( c2, 9.0 ) );',
+    '      float fq2 = AZ( 30.0 ); float c2 = mod( floor( fq2 ), NZ( 30.0 ) ); float r2 = hs( vec2( c2, 9.0 ) );',
     '      float tipY = 0.006 + 0.05 * r2; vec2 fp = vec2( ( fract( fq2 ) - 0.5 ) * 0.033, y - tipY );',
     '      float tip = step( 0.72, r2 ) * smoothstep( 0.012, 0.0, length( fp ) );',
     '      col += mix( vec3( 1.0, 0.3, 0.7 ), vec3( 0.3, 0.9, 1.0 ), step( 0.86, r2 ) ) * tip * 3.0 * ( 0.7 + 0.3 * sin( uTime * 2.0 + r2 * 40.0 ) ) * uW.y;',
@@ -648,7 +652,7 @@
     '    if ( y < 0.03 ) {',
     '      float band = smoothstep( -0.14, -0.07, y ) * smoothstep( 0.0, -0.006, y );',
     '      vec3 seaC = mix( vec3( 0.02, 0.55, 0.62 ), vec3( 0.2, 0.85, 0.85 ), smoothstep( -0.07, -0.005, y ) );',
-    '      float glit = exp( -pow( ( az - 0.16 ) / 0.1, 2.0 ) ) * step( 0.86, hs( floor( vec2( az * 260.0, y * 520.0 ) ) + floor( uTime * 4.0 ) ) ) * smoothstep( -0.12, -0.01, y );',
+    '      float glit = exp( -pow( ( az - 0.16 ) / 0.1, 2.0 ) ) * step( 0.86, hs( floor( vec2( AZ( 260.0 ), y * 520.0 ) ) + floor( uTime * 4.0 ) ) ) * smoothstep( -0.12, -0.01, y );',
     '      seaC += vec3( 3.0, 2.6, 1.4 ) * glit;',
     '      col = mix( col, seaC, band * uW.z );',
     '      float isl = 0.014 * smoothstep( 0.25, 0.0, abs( az + 0.55 ) ) + 0.011 * smoothstep( 0.2, 0.0, abs( az - 0.85 ) );',
@@ -687,12 +691,12 @@
     '    }',
     '    col = mix( col, vec3( 0.03, 0.01, 0.06 ), aBats * ( 1.0 - disc ) * uW.w * 0.9 );',
     '    if ( y < 0.2 ) {',
-    '      float rA = 0.0 + 0.06 * vn( vec2( az * 2.6 + 11.0, 3.0 ) ) + 0.02 * vn( vec2( az * 8.0, 1.0 ) );',
+    '      float rA = 0.0 + 0.06 * vnp( vec2( AZ( 3.0 ) + 11.0, 3.0 ), NZ( 3.0 ) ) + 0.02 * vnp( vec2( AZ( 8.0 ), 1.0 ), NZ( 8.0 ) );',
     '      float mA = smoothstep( rA + 0.003, rA - 0.003, y );',
     '      vec3 cA = mix( vec3( 0.25, 0.07, 0.25 ), fogc, 0.4 + 0.6 * smoothstep( rA - 0.04, rA - 0.15, y ) );',
     '      col = mix( col, cA, mA * uW.w );',
-    '      float tw = pow( 1.0 - abs( fract( az * 38.0 ) * 2.0 - 1.0 ), 3.0 ); float hv = hs( vec2( floor( az * 38.0 ), 7.0 ) );',
-    '      float rB = -0.04 + 0.022 * vn( vec2( az * 5.0, 5.0 ) ) + 0.05 * tw * hv * step( 0.35, hv );',
+    '      float tw = pow( 1.0 - abs( fract( AZ( 38.0 ) ) * 2.0 - 1.0 ), 3.0 ); float hv = hs( vec2( mod( floor( AZ( 38.0 ) ), NZ( 38.0 ) ), 7.0 ) );',
+    '      float rB = -0.04 + 0.022 * vnp( vec2( AZ( 5.0 ), 5.0 ), NZ( 5.0 ) ) + 0.05 * tw * hv * step( 0.35, hv );',
     '      float cx = az + 0.34;',
     '      float tower1 = step( abs( cx ), 0.03 ) * step( y, 0.045 );',
     '      float roof1 = step( abs( cx ), 0.03 * ( 1.0 - ( y - 0.045 ) / 0.04 ) ) * step( 0.045, y ) * step( y, 0.085 );',
@@ -1253,12 +1257,6 @@
           sagWire(dk, a, b2, 0.85, 0x2a1830, 0.03, 4);
         }
       }
-      for (q = 0; q < 5; q += 1) {   // across the track at 4.7 m, every other lamp
-        if (q % 2) continue;
-        var z = zs[q] - 0.0, a2 = [-3.78, 4.0, z], b3 = [3.78, 4.0, z];
-        beads(gl, a2, b3, 14, 0.9, 0.07, WINCOLS, 3.2, q);
-        sagWire(dk, a2, b3, 0.9, 0x2a1830, 0.03, 5);
-      }
       L.lights = { glow: G.merge(gl), body: G.merge(dk) };
     })();
 
@@ -1310,19 +1308,19 @@
       tr.push(CY(0.9, 1.3, 3.0, 8, 0x4f322c, [0, 1.3, 0]));
       for (i = 0; i < tiers; i++) {
         var f = i / (tiers - 1), r = rr0 * (1 - f * 0.78), hh = 3.6 - f * 1.0, y = 2.2 + i * 1.9;
-        var c = CO(r, hh, 12, i % 2 ? WIN.pine2 : WIN.pine, [0, y + hh / 2, 0], [0, i * 0.4, 0]); G.jitter(c, 0.12, 31 + i); fo.push(c);
-        sn.push(CO(r * 0.8, hh * 0.46, 12, WIN.snow, [0, y + hh * 0.7, 0], [0, i * 0.4, 0]));
+        var c = CO(r, hh, 9, i % 2 ? WIN.pine2 : WIN.pine, [0, y + hh / 2, 0], [0, i * 0.4, 0]); G.jitter(c, 0.12, 31 + i); fo.push(c);
+        sn.push(CO(r * 0.8, hh * 0.46, 9, WIN.snow, [0, y + hh * 0.7, 0], [0, i * 0.4, 0]));
         sn.push(TO(r * 0.7, 0.1, 3, 14, 0xffc83d, [0, y + hh * 0.34, 0], [PI / 2, 0, 0]));
         for (j = 0; j < 5; j++) { var a = rng() * TAU, rr = r * (0.45 + rng() * 0.4), by = y + hh * (0.12 + rng() * 0.2); gl.push(hot(IC(0.32, 0, WINCOLS[(i + j) % 5], [Math.cos(a) * rr, by, Math.sin(a) * rr]), 2.8)); }
         /* light string ring */
-        for (j = 0; j < 11; j++) { var a2 = j / 11 * TAU + i; gl.push(hot(CO(0.12, 0.26, 3, WINCOLS[(i + j) % 5], [Math.cos(a2) * r * 0.78, y + hh * 0.38, Math.sin(a2) * r * 0.78]), 3.2)); }
+        for (j = 0; j < 8; j++) { var a2 = j / 8 * TAU + i; gl.push(hot(CO(0.12, 0.26, 3, WINCOLS[(i + j) % 5], [Math.cos(a2) * r * 0.78, y + hh * 0.38, Math.sin(a2) * r * 0.78]), 3.2)); }
       }
       var top = 2.2 + (tiers - 1) * 1.9 + 2.6;
       gl.push(hot(IC(0.9, 0, 0xffe27a, [0, top + 0.5, 0], [0.4, 0.2, 0.3], [1, 1.5, 1]), 4.5));
       b.push(CY(2.2, 2.4, 0.5, 14, 0x6a4a5a, [0, 0.0, 0]), CY(1.6, 1.8, 0.2, 14, WIN.snow, [0, 0.3, 0]));
       for (i = 0; i < 7; i++) { var ag = i / 7 * TAU; b.push(B(0.9, 0.7, 0.9, [0xe0243c, 0x1b8a5a, 0x3a6ee0][i % 3], [Math.cos(ag) * 3.4, 0.3, Math.sin(ag) * 3.4], [0, ag, 0]), B(0.92, 0.1, 0.14, 0xffc83d, [Math.cos(ag) * 3.4, 0.3, Math.sin(ag) * 3.4], [0, ag, 0])); }
       var fg = [G.transform(haloGeom(7.5, 14, [0.5, 0.36, 0.1], [0, 0, 0]), [0, top + 0.5, 0.2]), G.transform(haloGeom(4, 12, [1.0, 0.7, 0.2], [0, 0, 0]), [0, top + 0.5, 0.25])];
-      L.bigTree = { body: G.merge([prep(tr, { ao: 0.5, crev: 0 }), prep(sn, { ao: 0.2, crev: 0, facets: 0.05 }), prep(b, { ao: 0.5, gh: 0.5 })]), sway: prep(fo, { ao: 0.7, gh: 3, crev: 0.4, facets: 0.07, grad: [0x4a6a8a, 0xffffff, 0, top] }), glow: G.merge(gl), fx: G.merge(fg), _top: top };
+      L.bigTree = { body: G.merge([prep(tr, { ao: 0.5, crev: 0 }), prep(sn, { ao: 0.2, crev: 0, facets: 0.05 }), prep(b, { ao: 0.5, gh: 0.5 })]), sway: prep(fo, { ao: 0.7, gh: 3, crev: 0.0, facets: 0.07, grad: [0x4a6a8a, 0xffffff, 0, top] }), glow: G.merge(gl), fx: G.merge(fg), _top: top };
     })();
     /* ---- landmark 2: frozen pond with skaters and a bench */
     L.pondProps = (function () {
@@ -1381,32 +1379,33 @@
         var xc = side * (9.2 + p._d * s / 2 + rng() * 1.6), y = C.h(xc, z - w / 2) - 0.25;
         C.put(p, xc, y, z - w / 2, (side < 0 ? PI / 2 : -PI / 2) + (rng() - 0.5) * 0.16, s, 0.92 + rng() * 0.16);
         C.put({ fx: L.pool }, xc - side * (p._d * s / 2 + 1.7), C.h(xc - side * 6, z - w / 2) + 0.1, z - w / 2, 0, 1.0 + rng() * 0.4);
-        return w + 1.6 + rng() * 4.5;
+        return w + 2.4 + rng() * 5;
       });
       /* far row: bigger houses behind + trees */
       walk(rng, -3 - rng() * 6, -40, function (z) {
         var p = [L.farC, L.farA2, L.farB, L.farA][Math.floor(rng() * 4)], s = 1.3 + rng() * 0.5, w = p._w * s;
-        if (side === skipSide && z < -4 && z > -36) return w + 2;
+        if ((side === skipSide && z < -4 && z > -36) || treeLandmark) return w + 2;
         var xc = side * (19 + rng() * 6);
         C.put(p, xc, C.h(xc, z - w / 2) - 0.3, z - w / 2, (side < 0 ? PI / 2 : -PI / 2) + (rng() - 0.5) * 0.3, s, 0.85);
-        return w + 6 + rng() * 10;
+        return w + 8 + rng() * 12;
       });
       /* near band: trees, snowmen, bushes, props */
       walk(rng, -1.5 - rng() * 3, -40, function (z) {
         var r = rng(), x = side * (5.6 + rng() * 2.6), y = C.h(x, z) - 0.05;
-        if (r < 0.26) C.put(rng() < 0.5 ? L.pineBig : L.pineBig2, x + side * 0.6, y, z, rng() * TAU, 0.9 + rng() * 0.45, 0.95 + rng() * 0.1);
-        else if (r < 0.4) C.put(L.pineMid, x + side * 0.4, y, z, rng() * TAU, 0.9 + rng() * 0.4);
-        else if (r < 0.58) { C.put(L.snowman, x, y, z, side < 0 ? 0.5 : -0.5, 0.9 + rng() * 0.3); if (rng() < 0.6) C.put(L.snowmanS, x + side * 0.9, C.h(x + side * 0.9, z + 0.6) - 0.05, z + 0.8, side < 0 ? 0.3 : -0.3); }
-        else if (r < 0.74) C.put(L.bush, x, y, z, rng() * TAU, 0.9 + rng() * 0.5);
-        else if (r < 0.8) C.put(L.gifts, x, y, z, rng() * TAU, 1.0 + rng() * 0.4);
-        else if (r < 0.85) C.put(L.lollipop, x, y, z, rng() * 0.6 - 0.3, 1.1);
-        else if (r < 0.9) C.put(L.sled, x, y, z, side * 0.5 + rng() * 0.4, 1.0);
+        if ((treeLandmark || pond) && r < 0.3) return 2.5;          // landmark chunks carry the big prop, so thin the near band (triangle budget)
+        if (r < 0.2) C.put(rng() < 0.4 ? L.pineBig : L.pineBig2, x + side * 0.6, y, z, rng() * TAU, 0.9 + rng() * 0.45, 0.95 + rng() * 0.1);
+        else if (r < 0.36) C.put(L.pineMid, x + side * 0.4, y, z, rng() * TAU, 0.9 + rng() * 0.4);
+        else if (r < 0.52) { C.put(L.snowman, x, y, z, side < 0 ? 0.5 : -0.5, 0.9 + rng() * 0.3); if (rng() < 0.4) C.put(L.snowmanS, x + side * 0.9, C.h(x + side * 0.9, z + 0.6) - 0.05, z + 0.8, side < 0 ? 0.3 : -0.3); }
+        else if (r < 0.7) C.put(L.bush, x, y, z, rng() * TAU, 0.9 + rng() * 0.5);
+        else if (r < 0.77) C.put(L.gifts, x, y, z, rng() * TAU, 1.0 + rng() * 0.4);
+        else if (r < 0.83) C.put(L.lollipop, x, y, z, rng() * 0.6 - 0.3, 1.1);
+        else if (r < 0.89) C.put(L.sled, x, y, z, side * 0.5 + rng() * 0.4, 1.0);
         else if (r < 0.95) C.put(L.fence, x, y, z, PI / 2 + (rng() - 0.5) * 0.2, 1.0);
         else C.put(L.rock, x, y, z, rng() * TAU, 1 + rng() * 0.6);
         return 3.2 + rng() * 3.6;
       });
       /* forest backdrop */
-      for (i = 0; i < 12; i++) {
+      for (i = 0; i < 9; i++) {
         var fx = side * (14 + rng() * 34), fz = -rng() * 40, pp = rng() < 0.5 ? L.pineSmall : (rng() < 0.5 ? L.pineMid : L.pineTiny);
         if (side === skipSide && abs(fx) < 26 && fz < -4 && fz > -36) continue;
         C.put(pp, fx, C.h(fx, fz) - 0.1, fz, rng() * TAU, 1.0 + rng() * 1.1, 0.85 + rng() * 0.15);
@@ -1756,7 +1755,6 @@
           for (i = 1; i < 9; i++) { var t = i / 9, y = 3.6 - sin(t * PI) * 0.7; flags.push(CO(0.2, 0.42, 3, SUMCOLS[(i + k) % 6], [side * 4.6, y - 0.2, zs[0 + k] + (zs[k + 1] - zs[k]) * t], [PI, 0, 0], [1, 1, 0.25])); }
         }
       }
-      for (k = 0; k < 5; k += 2) for (i = 1; i < 12; i++) { var t2 = i / 12; flags.push(CO(0.22, 0.45, 3, SUMCOLS[(i + k) % 6], [-4.6 + 9.2 * t2, 3.6 - sin(t2 * PI) * 0.9 - 0.2, zs[k]], [PI, 0, 0], [1, 1, 0.25])); }
       return { body: prep(post, { ao: 0.3, crev: 0, facets: 0.04 }), sway: G.merge(flags) };
     })();
     L.pool = flatPool(2.0, [1.0, 0.8, 0.3], 0.35);
@@ -2028,10 +2026,12 @@
       ma.name = mb.name = 'ghosts'; C.extra(ma); C.extra(mb);
       C.updaters.push(function (dt, t) { ma.position.y = Math.sin(t * 1.6) * 0.35; mb.position.y = Math.sin(t * 1.6 + 2.4) * 0.35; });
       var gl = [], dk = [];
-      [-5, -15, -25, -35].forEach(function (z, k) {
-        var a = [-4.6, 3.9, z], b = [4.6, 3.9, z];
-        sagWire(dk, a, b, 0.9, 0x2a1830, 0.03, 5);
-        for (var q = 1; q < 9; q++) { var t = q / 9, y = 3.9 - Math.sin(t * PI) * 0.9; gl.push(hot(SP(0.15, 5, 4, q % 2 ? 0xff8a2a : 0xffd04a, [-4.6 + 9.2 * t, y - 0.3, z], undefined, [1, 1.25, 1]), 3.0)); }
+      [-1, 1].forEach(function (sd) {
+        for (var k = 0; k < 4; k++) {
+          var z0 = -5 - k * 10 - (sd > 0 ? 5 : 0), a = [sd * 4.7, 3.3, z0], b = [sd * 4.7, 3.3, z0 - 10];
+          sagWire(dk, a, b, 0.5, 0x2a1830, 0.03, 5);
+          for (var q = 1; q < 6; q++) { var t = q / 6, y = 3.3 - Math.sin(t * PI) * 0.5; gl.push(hot(SP(0.15, 5, 4, q % 2 ? 0xff8a2a : 0xffd04a, [sd * 4.7, y - 0.28, z0 - 10 * t], undefined, [1, 1.25, 1]), 3.0)); }
+        }
       });
       C.acc.glowSway.add(G.merge(gl), 0, 0, 0, 0); C.acc.body.add(G.merge(dk), 0, 0, 0, 0);
     }
@@ -2537,10 +2537,11 @@
     m.color.setRGB(1.25, 1.25, 1.25);
     return (_bannerMats[toId] = M.patch(m, { sway: 0.22 }));
   }
+  var GATE_BANNER_Y = 7.2;     // banner centre; lowest point of its sag is ~6.0 m, above the chase camera
   var _gateGeoms = {};
   function gateGeoms(toId) {
     if (_gateGeoms[toId]) return _gateGeoms[toId];
-    var b = [], sw = [], gl = [], i, k, rng = U.rand(toId.length * 97 + toId.charCodeAt(0)), PW = 4.55, TOP = 5.4;
+    var b = [], sw = [], gl = [], i, k, rng = U.rand(toId.length * 97 + toId.charCodeAt(0)), PW = 4.55, TOP = 8.6;
     if (toId === 'winter') {
       [-1, 1].forEach(function (s) {
         for (i = 0; i < 12; i++) b.push(CY(0.32, 0.32, 0.5, 8, i % 2 ? 0xf8f2f2 : 0xe0243c, [s * PW, 0.25 + i * 0.48, 0]));
@@ -2614,8 +2615,8 @@
     var mb = new THREE.Mesh(gg.body, chanMat(toId, 'body')); mb.castShadow = true; mb.frustumCulled = false; grp.add(mb);
     if (gg.sway) { var ms = new THREE.Mesh(gg.sway, chanMat(toId, 'sway')); ms.frustumCulled = false; grp.add(ms); }
     if (gg.glow) { var mg = new THREE.Mesh(gg.glow, chanMat(toId, 'glowSway')); mg.frustumCulled = false; grp.add(mg); }
-    var ban = new THREE.Mesh(bannerGeom(), bannerMat(toId)); ban.position.set(0, 3.5, 0.55); ban.frustumCulled = false; ban.name = 'banner'; grp.add(ban);
-    var rope = G.merge([bar([-3.6, 4.55, 0.5], [-3.7, 4.2, 0.55], 0.04, 0xe8d8b0), bar([3.6, 4.55, 0.5], [3.7, 4.2, 0.55], 0.04, 0xe8d8b0)]);
+    var ban = new THREE.Mesh(bannerGeom(), bannerMat(toId)); ban.position.set(0, GATE_BANNER_Y, 0.55); ban.frustumCulled = false; ban.name = 'banner'; grp.add(ban);
+    var rope = G.merge([bar([-3.6, 8.1, 0.5], [-3.7, GATE_BANNER_Y + 0.75, 0.55], 0.04, 0xe8d8b0), bar([3.6, 8.1, 0.5], [3.7, GATE_BANNER_Y + 0.75, 0.55], 0.04, 0xe8d8b0)]);
     var mr = new THREE.Mesh(rope, chanMat(toId, 'body')); mr.frustumCulled = false; mr.userData.own = true; grp.add(mr);
     var G_ = { object3d: grp, from: fromId, to: toId, text: GATE_TEXT[toId] };
     G_.update = function (dt) { };
@@ -2794,16 +2795,16 @@
     var gl = [], dk = [], zs = [];
     for (var zz0 = -8; zz0 > -150; zz0 -= 10) zs.push(zz0);
     zs.forEach(function (zz, q) {
-      var a = [-6.4, 5.6, zz], b = [6.4, 5.6, zz];
+      var a = [-6.4, 7.4, zz], b = [6.4, 7.4, zz];
       dk.push(bar([a[0], a[1], zz], [b[0], b[1] - 0.0, zz], 0.03, 0x2a1830));
-      for (i = 1; i < 10; i++) { var t = i / 10, y = 5.6 - Math.sin(t * PI) * 0.9; gl.push(hot(SP(0.3, 6, 4, [0xe0243c, 0xffc83d, 0xfff3c4, 0xc2185b][(i + q) % 4], [-6.4 + 12.8 * t, y - 0.35, zz], undefined, [1, 1.3, 1]), 3.2)); gl.push(hot(CY(0.08, 0.12, 0.1, 5, 0xffc83d, [-6.4 + 12.8 * t, y - 0.02, zz]), 2.0)); }
-      [-1, 1].forEach(function (s) { dk.push(limb([s * 6.4, -0.2, zz], [s * 6.4, 5.7, zz], 0.14, 0.1, 0x6a3a3a, 5)); gl.push(hot(IC(0.28, 0, 0xffc83d, [s * 6.4, 5.95, zz]), 3.6)); });
+      for (i = 1; i < 10; i++) { var t = i / 10, y = 7.4 - Math.sin(t * PI) * 0.9; gl.push(hot(SP(0.3, 6, 4, [0xe0243c, 0xffc83d, 0xfff3c4, 0xc2185b][(i + q) % 4], [-6.4 + 12.8 * t, y - 0.35, zz], undefined, [1, 1.3, 1]), 3.2)); gl.push(hot(CY(0.08, 0.12, 0.1, 5, 0xffc83d, [-6.4 + 12.8 * t, y - 0.02, zz]), 2.0)); }
+      [-1, 1].forEach(function (s) { dk.push(limb([s * 6.4, -0.2, zz], [s * 6.4, 7.5, zz], 0.16, 0.11, 0x6a3a3a, 5)); gl.push(hot(IC(0.3, 0, 0xffc83d, [s * 6.4, 7.8, zz]), 3.6)); });
     });
     accB.add(G.merge(dk), 0, 0, 0, 0, 1); accG.add(G.merge(gl), 0, 0, 0, 0, 1);
     var mb = new THREE.Mesh(accB.build(), chanMat('winter', 'body')); mb.frustumCulled = false; grp.add(mb);
     var ms = new THREE.Mesh(accS.build(), chanMat('winter', 'sway')); ms.frustumCulled = false; grp.add(ms);
     var mgl = new THREE.Mesh(accG.build(), chanMat('winter', 'glowSway')); mgl.frustumCulled = false; grp.add(mgl);
-    [-30, -80, -130].forEach(function (zb) { var ban = new THREE.Mesh(bannerGeom(), bannerMat('finale')); ban.position.set(0, 3.5, zb + 0.55); ban.frustumCulled = false; grp.add(ban); });
+    [-30, -80, -130].forEach(function (zb) { var ban = new THREE.Mesh(bannerGeom(), bannerMat('finale')); ban.position.set(0, GATE_BANNER_Y, zb + 0.55); ban.frustumCulled = false; grp.add(ban); });
     /* the huge tree and two village trees, glowing */
     var accT = new Acc(), accTS = new Acc(), accTG = new Acc(), accTF = new Acc();
     [[0, -168, 1.8], [-17, -60, 1.0], [17, -112, 1.0]].forEach(function (p) {

@@ -41,6 +41,7 @@
   function snd(fn, a) { try { if (GD.sound && GD.sound[fn]) GD.sound[fn](a); } catch (e) { /* ignore */ } }
   /* call GD.game.<fn>(...) if it exists; never throws */
   function game(fn, a) {
+    if (fn === 'preview' && a && typeof a === 'object') { var c = {}; for (var k in a) c[k] = a[k]; c.character = Eco.character(); a = c; }
     try { if (GD.game && typeof GD.game[fn] === 'function') return GD.game[fn](a); } catch (e) { console.error('[GD.ui] GD.game.' + fn + ' threw:', e); }
     return undefined;
   }
@@ -50,6 +51,13 @@
   var COPY = {
     greetings: ['Another day. Sigh.', 'Welcome back. Try not to enjoy it.', 'Oh good. More cheerfulness to avoid.', 'The gloom awaits.', 'Ready to be unimpressed?', 'Coats on. Smiles off.', 'Dark mornings, dark thoughts, lovely.', 'Gloomy and proud of it.'],
     caught: ['She smiled! The Crew is insufferable.', 'Oh no. It\'s... a grin.', 'Cheeriness levels: critical.', 'A smile was detected. Disgusting.', 'The Crew hugged her. Everyone suffered.', 'That was not a smile. That was a glitch.', 'Smile count: one. Dignity count: shaken.', 'Face muscles: betrayed her.', 'Smiles are free. She will be sending an invoice.', 'Tragic. Wonderful. Mostly tragic.', 'The Crew always did sound like they\'d won.', 'She will be gloomy again by teatime.', 'Somewhere, a bat sighed.', 'Cheerful people: 1. Florence: 0. Recount requested.', 'Her left cheek twitched. Bad sign.'],
+    caughtD: ['Delilah giggled — the Crew is delighted!', 'Hugs all round. Delilah approves.', 'Caught! Mostly by cuddles.', 'The Crew said "boo-hoo". Delilah said "hee-hee".', 'That was the best chase ever, apparently.', 'Delilah got a hug. A big one. Two big ones.', 'Giggle count: loads. Dignity count: none needed.', 'The elves are thrilled. Delilah is thrilled. Everyone is thrilled.'],
+    caughtS: ['Both sisters got a hug!', 'Group hug! Florence is pretending not to enjoy it.', 'Caught together. Delilah giggled; Florence sighed.', 'The Crew hugged them both. One sister cheered.', 'Two sisters, one huge cuddle.', 'Delilah: "Again!" Florence: "...Fine."'],
+    kicker: { florence: 'Caught by the Cheery Crew', delilah: 'Hugged by the Cheery Crew', sisters: 'Group hug from the Cheery Crew' },
+    heroName: { florence: 'Florence', delilah: 'Delilah', sisters: 'The Sisters' },
+    heroTag: { florence: 'Gloomy', delilah: 'Giggly', sisters: 'Together' },
+    heroLabel: { florence: 'GLOOM', delilah: 'GIGGLE', sisters: 'SISTERS' },
+    sistersHint: 'Finish the Christmas Quest to unlock the Sisters!',
     finale: ['Merry Gloomy Christmas!', 'She ran the whole year. She did NOT smile. Mostly.'],
     ordinal: ['1st', '2nd', '3rd'],
     seasonTag: { winter: 'Snow. Fairy lights. Unavoidable.', spring: 'Flowers. Everywhere. Why.', summer: 'The sun is smiling again. Rude.', autumn: 'Finally. Proper weather.' },
@@ -127,7 +135,7 @@
 
   /* ---------------------------------------------------------------- Florence's head (smile-o-meter, end screens, name prompt)
      stage 0 deadpan, 1 uneasy, 2 grimace, 3 caught (forced smile), 4 smug (finale) */
-  function head(stage, cls) {
+  function head(stage, cls, geom) {
     var mouth, brows, extra = '';
     if (stage === 0) {
       mouth = '<path d="M42.500 71h15" stroke="#14102B" stroke-width="2.800" stroke-linecap="round" fill="none"/>';
@@ -152,7 +160,7 @@
     var eyes = '<ellipse cx="38" cy="58" rx="' + eyeR + '" ry="' + (eyeR + .4) + '" fill="#14102B"/><ellipse cx="62" cy="58" rx="' + eyeR + '" ry="' + (eyeR + .4) + '" fill="#14102B"/>' +
       '<circle cx="39" cy="56.800" r="1" fill="#fff"/><circle cx="63" cy="56.800" r="1" fill="#fff"/>';
     if (stage === 4) eyes = '<path d="M33 58q5-3.500 10 0M57 58q5-3.500 10 0" stroke="#14102B" stroke-width="3" stroke-linecap="round" fill="none"/>';
-    return '<svg class="head head-' + stage + (cls ? ' ' + cls : '') + '" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
+    return (geom ? '<svg ' + geom + ' viewBox="0 0 100 100">' : '<svg class="head head-' + stage + (cls ? ' ' + cls : '') + '" viewBox="0 0 100 100" aria-hidden="true" focusable="false">') +
       '<path d="M17 52C12 70 14 88 22 96l6-2c-4-12-2-26 2-40z" fill="#14102B"/><path d="M83 52c5 18 3 36-5 44l-6-2c4-12 2-26-2-40z" fill="#14102B"/>' +
       '<rect x="12" y="76" width="9" height="20" rx="4.500" fill="#1B1432"/><rect x="79" y="76" width="9" height="20" rx="4.500" fill="#1B1432"/>' +
       '<circle cx="16.500" cy="94" r="4" fill="#C2185B"/><circle cx="83.500" cy="94" r="4" fill="#C2185B"/>' +
@@ -162,6 +170,53 @@
       '<path d="M32 22q6-6 16-7" stroke="#fff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round" fill="none"/>' +
       brows + eyes + '<circle cx="31" cy="68" r="4" fill="#E7B7C8" opacity=".35"/><circle cx="69" cy="68" r="4" fill="#E7B7C8" opacity=".35"/>' + mouth + extra + '</svg>';
   }
+
+  /* ---------------------------------------------------------------- Delilah's head: happy face, blonde bunches, patchwork jacket collar
+     stage 0 happy, 1 wobbly (worried), 2 oh-no (shocked), 3 giggle (hugged), 4 wink */
+  function delilah(stage, cls, geom) {
+    var mouth, eyes, brows = '<path d="M31 45q6-3 12-1M57 44q6-2 12 1" stroke="#9a6a1c" stroke-width="2.200" stroke-linecap="round" fill="none"/>', extra = '';
+    var eye = function (cx, cy) { return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="3.600" ry="4.400" fill="#3a2418"/><circle cx="' + (cx + 1.300) + '" cy="' + (cy - 1.600) + '" r="1.400" fill="#fff"/><circle cx="' + (cx - 1.200) + '" cy="' + (cy + 1.500) + '" r=".7" fill="#fff"/>'; };
+    eyes = eye(38, 54) + eye(62, 54);
+    if (stage === 1) {
+      mouth = '<path d="M41 68q3-3.500 6 0t6 0 6 0" stroke="#7a3b2a" stroke-width="2.600" stroke-linecap="round" fill="none"/>';
+      brows = '<path d="M31 47l12-4M57 43l12 4" stroke="#9a6a1c" stroke-width="2.200" stroke-linecap="round"/>';
+      extra = '<path d="M76 36q4 6 0 9-4-3 0-9z" fill="#9BD8FF" stroke="#fff" stroke-width=".8"/>';
+    } else if (stage === 2) {
+      mouth = '<ellipse cx="50" cy="68" rx="5.500" ry="6.500" fill="#7a2330"/><ellipse cx="50" cy="70.500" rx="3.200" ry="2.600" fill="#ff7a8c"/>';
+      eyes = eye(38, 54).replace('rx="3.600" ry="4.400"', 'rx="4.200" ry="5.200"') + eye(62, 54).replace('rx="3.600" ry="4.400"', 'rx="4.200" ry="5.200"');
+      brows = '<path d="M31 42q6-4 12-1M57 41q6-3 12 1" stroke="#9a6a1c" stroke-width="2.200" stroke-linecap="round" fill="none"/>';
+      extra = '<path d="M20 34l-4-3M16 42h-5M80 34l4-3M84 42h5" stroke="#FFC83D" stroke-width="2.400" stroke-linecap="round"/>';
+    } else if (stage === 3) {
+      eyes = '<path d="M32 55q6-7 12 0M56 55q6-7 12 0" stroke="#3a2418" stroke-width="3.200" stroke-linecap="round" fill="none"/>';
+      mouth = '<path d="M33 62q17 24 34 0z" fill="#8a2a38" stroke="#7a3b2a" stroke-width="2.200" stroke-linejoin="round"/><path d="M36.500 63.500q13.500 4 27 0" stroke="#fff" stroke-width="3.400" fill="none"/><path d="M42 72q8-5 16 0q-4 5-8 5t-8-5z" fill="#ff7a8c"/>';
+      extra = '<path d="M17 28l4 3M12 38l5 1M83 28l-4 3M88 38l-5 1" stroke="#FFC83D" stroke-width="2.400" stroke-linecap="round"/><path d="M26 66q-3 2 0 5M74 66q3 2 0 5" stroke="#ff8aa8" stroke-width="2.200" stroke-linecap="round" fill="none"/>';
+    } else if (stage === 4) {
+      eyes = eye(38, 54) + '<path d="M56 55q6-7 12 0" stroke="#3a2418" stroke-width="3.200" stroke-linecap="round" fill="none"/>';
+      mouth = '<path d="M37 62q13 16 26 0z" fill="#fff" stroke="#7a3b2a" stroke-width="2.400" stroke-linejoin="round"/>';
+    } else {
+      mouth = '<path d="M38 62q12 15 24 0z" fill="#fff" stroke="#7a3b2a" stroke-width="2.400" stroke-linejoin="round"/><path d="M43 68.500q7 3.500 14 0q-3 4-7 4t-7-4z" fill="#ff7a8c"/>';
+    }
+    var a = geom ? '<svg ' + geom + ' viewBox="0 0 100 100">' : '<svg class="head head-d head-' + stage + (cls ? ' ' + cls : '') + '" viewBox="0 0 100 100" aria-hidden="true" focusable="false">';
+    return a +
+      '<circle cx="15" cy="44" r="12.500" fill="#F2C14E"/><circle cx="85" cy="44" r="12.500" fill="#F2C14E"/><path d="M9 48q4 6 10 4M91 48q-4 6-10 4" stroke="#C99422" stroke-width="1.600" fill="none" stroke-linecap="round"/>' +
+      '<path d="M12 56q-6 14 2 24 6-4 6-14zM88 56q6 14-2 24-6-4-6-14z" fill="#F2C14E"/>' +
+      '<path d="M5 41q9-4 12 6M95 41q-9-4-12 6" stroke="#fff4c0" stroke-width="2" fill="none" opacity=".5" stroke-linecap="round"/>' +
+      '<path d="M7 38l11 4-1 7-9-2zM93 38l-11 4 1 7 9-2z" fill="#E8408A"/><circle cx="14" cy="45" r="3" fill="#B91F63"/><circle cx="86" cy="45" r="3" fill="#B91F63"/>' +
+      '<path d="M14 100 16 88Q22 80 36 78l2 22z" fill="#EE5FA0"/><path d="M38 100 36 78l14 3v19z" fill="#FFD23F"/><path d="M50 100V81l14-3-2 22z" fill="#4FA8E8"/><path d="M62 100l2-22Q78 80 84 88l2 12z" fill="#9B5BD8"/>' +
+      '<path d="M16 88Q22 80 36 78M36 78l14 3 14-3Q78 80 84 88M38 100 36 78M50 100V81M62 100l2-22" stroke="#4a2a66" stroke-width="1.300" fill="none" stroke-dasharray="3 2"/>' +
+      '<path d="M40 79q10 9 20 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>' +
+      '<ellipse cx="50" cy="56" rx="31" ry="29" fill="#F9DCC6"/><ellipse cx="50" cy="62" rx="26" ry="20" fill="#FFEBDD" opacity=".5"/>' +
+      '<path d="M19 54C17 24 31 10 50 10s33 14 31 44c-3-9-6-14-9-18-8 6-21 8-31 3-4-3-8-3-11-1-3 4-6 10-10 16z" fill="#F2C14E"/>' +
+      '<path d="M26 28q10-14 30-14M62 20q10 3 15 12" stroke="#FFE69A" stroke-width="3" fill="none" stroke-linecap="round" opacity=".75"/>' +
+      '<path d="M30 40q14 5 28-3" stroke="#D9A428" stroke-width="1.600" fill="none" opacity=".7"/>' +
+      brows + eyes + '<circle cx="29" cy="64" r="5" fill="#FF8FA8" opacity=".55"/><circle cx="71" cy="64" r="5" fill="#FF8FA8" opacity=".55"/>' + mouth + extra + '</svg>';
+  }
+  /* both sisters, overlapping (Florence behind-left, Delilah front-right) */
+  function sisters(stage, cls) {
+    var f = head(Math.min(stage, 4), '', 'x="0" y="20" width="62" height="62"').replace('<svg class="head head-' + Math.min(stage, 4) + '" ', '<svg ');
+    return '<svg class="head head-s head-' + stage + (cls ? ' ' + cls : '') + '" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' + f + delilah(stage, '', 'x="38" y="10" width="64" height="64"') + '</svg>';
+  }
+  function heroFace(id, stage, cls) { return id === 'delilah' ? delilah(stage, cls) : id === 'sisters' ? sisters(stage, cls) : head(stage, cls); }
 
   /* ---------------------------------------------------------------- wardrobe item art (64x64 medallion pictograms) */
   var ART = {
@@ -212,7 +267,9 @@
       name: 'Florence',
       settings: { music: true, sfx: true, reduceFlash: reduced(), quality: 'auto' },
       unlockedSeasons: ['winter'],
-      tutorialDone: false
+      tutorialDone: false,
+      character: 'florence',
+      sistersUnlocked: false
     };
   }
   var S = {                       // save accessors. Always read fresh from GD.save: other modules (J3) read the same keys.
@@ -248,10 +305,20 @@
     if (['auto', 'low', 'medium', 'high'].indexOf(v.quality) < 0) { v.quality = 'auto'; changed = true; }
     if (changed) GD.save.set('settings', v);
     fix('unlockedSeasons', function (x) { return Array.isArray(x) && x.indexOf('winter') >= 0; }, function () { return d.unlockedSeasons; });
+    var su = GD.save.get('sistersUnlocked', false); if (typeof su !== 'boolean') GD.save.set('sistersUnlocked', su = false);
+    var ch = GD.save.get('character', 'florence'); if (HEROES.indexOf(ch) < 0 || (ch === 'sisters' && !su)) GD.save.set('character', 'florence');
     var nm = GD.save.get('name', 'Florence'); if (typeof nm !== 'string' || !cleanName(nm)) GD.save.set('name', 'Florence');
   }
 
+  var HEROES = ['florence', 'delilah', 'sisters'];
   var Eco = {
+    character: function () { var c = S.get('character'); return HEROES.indexOf(c) >= 0 && (c !== 'sisters' || Eco.sistersUnlocked()) ? c : 'florence'; },
+    sistersUnlocked: function () { return S.get('sistersUnlocked') === true; },
+    unlockSisters: function () { if (Eco.sistersUnlocked()) return false; S.set('sistersUnlocked', true); return true; },
+    setCharacter: function (id) {
+      if (HEROES.indexOf(id) < 0 || (id === 'sisters' && !Eco.sistersUnlocked())) return false;
+      S.set('character', id); emit('character:changed', { character: id }); return true;
+    },
     coins: function () { return Math.max(0, Math.floor(S.get('coins') || 0)); },
     addCoins: function (n, why) {
       n = Math.round(n || 0); if (!n) return Eco.coins();
@@ -641,6 +708,37 @@
       '<h2 class="p-title">' + title + '</h2>' + (o.bank === false ? '<span class="p-head-sp"></span>' : bankPill('mini')) + '</header>';
   }
 
+  /* ================================================================== hero picker ("Who's running?") */
+  function heroPickHtml(compact) {
+    var cur = Eco.character(), locked = !Eco.sistersUnlocked();
+    return '<div class="hero-pick' + (compact ? ' compact' : '') + '" role="radiogroup" aria-label="Who is running?">' +
+      (compact ? '' : '<p class="hero-h">Who&rsquo;s running?</p>') +
+      HEROES.map(function (id) {
+        var lk = id === 'sisters' && locked;
+        return '<button class="hero hero-' + id + (id === cur ? ' sel' : '') + (lk ? ' locked' : '') + '" role="radio" aria-checked="' + (id === cur) + '" data-act="hero" data-id="' + id + '" aria-label="' + COPY.heroName[id] + (lk ? ', locked. ' + COPY.sistersHint : '') + '">' +
+          '<span class="hero-face">' + heroFace(id, 0) + '</span><span class="hero-tx"><b>' + COPY.heroName[id] + '</b>' + (compact ? '' : '<small>' + (lk ? 'Locked' : COPY.heroTag[id]) + '</small>') + '</span>' +
+          (lk ? '<i class="hero-lock">' + ic('lock') + '</i>' : '') + '</button>';
+      }).join('') + '</div>';
+  }
+  function refreshHeroes() {
+    var cur = Eco.character(), locked = !Eco.sistersUnlocked();
+    $$('.hero').forEach(function (b) {
+      var id = b.dataset.id, lk = id === 'sisters' && locked;
+      b.classList.toggle('sel', id === cur); b.classList.toggle('locked', lk); b.setAttribute('aria-checked', id === cur ? 'true' : 'false');
+      var lock = $('.hero-lock', b); if (lk && !lock) b.insertAdjacentHTML('beforeend', '<i class="hero-lock">' + ic('lock') + '</i>'); else if (!lk && lock) lock.parentNode.removeChild(lock);
+      var sm = $('small', b); if (sm) sm.textContent = lk ? 'Locked' : COPY.heroTag[id];
+    });
+    refreshAvatar();
+    if (view === 'wardrobe') renderWardrobe(false);
+  }
+  function pickHero(id, btn) {
+    if (id === 'sisters' && !Eco.sistersUnlocked()) {
+      sfx('deny'); vib([30, 40, 30]); if (btn) { btn.classList.remove('nope'); void btn.offsetWidth; btn.classList.add('nope'); }
+      UI.toast(COPY.sistersHint, { kind: 'warn', icon: 'lock', ms: 3200 }); return;
+    }
+    if (Eco.character() !== id) { Eco.setCharacter(id); game('preview', view === 'wardrobe' ? W.sel : Eco.equipped()); refreshHeroes(); sfx('ui'); vib(10); burstAt(btn, 10, { r: 3 }); }
+  }
+
   /* ================================================================== screen: TITLE */
   var fsSupported = !!(doc.fullscreenEnabled || doc.webkitFullscreenEnabled);
   function isFull() { return !!(doc.fullscreenElement || doc.webkitFullscreenElement); }
@@ -660,7 +758,7 @@
       '<button class="btn btn-icon" data-act="settings" aria-label="Settings">' + ic('gear') + '</button></div></div>' +
       '<div class="t-logo">' + logo() + '<p class="t-tag">Run through the whole year&hellip; and don&rsquo;t you dare <b>SMILE.</b></p></div>' +
       '<div class="t-menu">' +
-      '<p class="t-greet" aria-live="polite"></p>' +
+      '<div class="hero-slot"></div><p class="t-greet" aria-live="polite"></p>' +
       '<button class="btn btn-gold btn-xl t-play" data-act="play" data-autofocus><span class="play-disc">' + ic('play') + '</span><span class="tile-tx"><b>PLAY</b><small>Christmas Quest</small></span></button>' +
       '<div class="t-grid">' +
       '<button class="btn btn-plum tile" data-act="endless"><i class="tile-ic">' + ic('infinity') + '</i><span class="tile-tx"><b>Endless Gloom</b><small class="t-endless-sub"></small></span></button>' +
@@ -683,6 +781,8 @@
     var act = Missions.list(), doneN = 0; $('.t-todo-sub', s).textContent = '3 things. Reluctantly.';
     $('.t-best', s).textContent = b.quest || b.endless ? 'Best  ·  Quest ' + fmt(b.quest) + '  ·  Endless ' + fmt(b.endless) : 'No scores yet. Gloom awaits.';
     refreshBank();
+    $('.hero-slot', s).innerHTML = heroPickHtml(false);
+    refreshAvatar();
     game('lobby', true); game('preview', Eco.equipped());
     if (!menuMusic) { menuMusic = true; music('menu'); }
     snd('duck', false);
@@ -782,6 +882,7 @@
       '<div class="how-card how-keys"><div class="how-fig keys">' + key('&larr;') + key('&uarr;') + key('&darr;') + key('&rarr;') + '</div><h3>Keyboard</h3>' +
       '<ul><li>' + key('A') + key('D') + ' or arrows: lanes</li><li>' + key('W') + key('Space') + ': jump &nbsp; ' + key('S') + ': slide</li><li>' + key('B') + ' or ' + key('Shift') + ': <b>Boo Burst</b></li><li>' + key('P') + ' or ' + key('Esc') + ': pause &nbsp; ' + key('M') + ': mute</li></ul></div>' +
       '<div class="how-card how-boo"><div class="how-fig"><i class="big-ic">' + ic('boo') + '</i></div><h3>Boo Burst</h3><p>Coins fill the Boo meter. When it glows, hit <b>BOO</b>: everything cheerful gets scared, obstacles turn into coins and the Crew drops back.</p></div>' +
+      '<div class="how-card how-hero"><div class="how-fig">' + head(0, 'sm') + delilah(0, 'sm') + sisters(0, 'sm') + '</div><h3>Pick your hero</h3><p>Choose Florence (gloomy), Delilah (giggly) or &mdash; once you finish the Christmas Quest &mdash; the Sisters, from the title screen or the Wardrobe.</p></div>' +
       '<div class="how-card how-crew"><div class="how-fig">' + head(0, 'sm') + head(2, 'sm') + head(3, 'sm') + '</div><h3>Don&rsquo;t get caught</h3><p>A bump is only a stumble. Bump twice in a hurry in Endless and the Cheery Crew catches you. In the Quest you can&rsquo;t lose at all.</p></div>' +
       '</div>' +
       '<h3 class="how-h">Power-ups</h3><div class="how-pw">' +
@@ -820,19 +921,26 @@
       '<div class="hud-tc"><div class="h-quest" data-k="quest"><div class="qb"><i class="qb-fill" data-k="qfill"></i>' + pips + '<span class="qp qp-flag" style="--x:100%;--i:4">' + ic('flag') + '</span></div><span class="q-mode" data-k="qmode"></span></div>' +
       '<div class="h-effect" data-k="effect"><b data-k="effname"></b><span class="e-bar"><i data-k="effbar"></i></span></div></div>' +
       '<div class="hud-tr"><button class="btn btn-icon h-pause" data-act="pause" data-fast aria-label="Pause">' + ic('pause') + '</button>' +
-      '<div class="h-smile" data-k="smile" title="Smile-o-meter">' + head(0) + head(1) + head(2) + '<span class="sm-lbl">GLOOM</span></div></div>' +
+      '<div class="h-smile" data-k="smile" title="Smile-o-meter"></div></div>' +
       '<button class="btn boo-btn" data-act="boo" data-fast aria-label="Boo Burst"><svg class="boo-ring" viewBox="0 0 100 100"><circle class="br-bg" cx="50" cy="50" r="45"/><circle class="br-fill" cx="50" cy="50" r="45" pathLength="100" transform="rotate(-90 50 50)"/></svg>' +
       '<i class="boo-ic">' + ic('boo') + '</i><b class="boo-tx">BOO</b><kbd class="boo-key">B</kbd></button>' +
       '<div class="h-keys"><span>' + key('&larr;') + key('&rarr;') + ' lane</span><span>' + key('&uarr;') + ' jump</span><span>' + key('&darr;') + ' slide</span><span>' + key('B') + ' Boo</span><span>' + key('P') + ' pause</span></div>';
     T.hud = h; root.appendChild(h);
     $$('[data-k]', h).forEach(function (n) { hudEl[n.dataset.k] = n; });
     hudEl.pw = {}; $$('.pw', h).forEach(function (n) { hudEl.pw[n.dataset.pw] = { el: n, rg: $('.pw-rg', n), t: $('.pw-t', n), max: 1, v: -1, r: -1, t0: -1 }; });
-    hudEl.boo = $('.boo-btn', h); hudEl.booFill = $('.br-fill', h); hudEl.smileHeads = $$('.head', hudEl.smile);
+    hudEl.boo = $('.boo-btn', h); hudEl.booFill = $('.br-fill', h); refreshAvatar();
   }
   function hudReset() {
     H = { score: -1, coins: -1, dist: -1, boo: -1, ready: null, strikes: -1, stage: -1, prog: -1, effId: null, effR: -1, mode: '', season: '', scene: '', pt: 0, started: now() };
     for (var k in hudEl.pw) { hudEl.pw[k].max = 1; hudEl.pw[k].v = -1; hudEl.pw[k].r = -1; hudEl.pw[k].el.classList.remove('on'); }
     hudEl.effect.classList.remove('on'); hudEl.boo.classList.remove('ready', 'pointed'); hudEl.smile.dataset.stage = '0';
+  }
+  var avatarFor = '';
+  function refreshAvatar() {
+    var c = Eco.character(); if (!hudEl.smile || avatarFor === c) return; avatarFor = c;
+    hudEl.smile.innerHTML = heroFace(c, 0) + heroFace(c, 1) + heroFace(c, 2) + '<span class="sm-lbl">' + COPY.heroLabel[c] + '</span>';
+    hudEl.smile.title = c === 'delilah' ? 'Hug-o-meter' : c === 'sisters' ? 'Hug-o-meter (and smile-o-meter)' : 'Smile-o-meter';
+    hudEl.smile.dataset.hero = c;
   }
   var lastPoll = 0;
   function hudFrame() {
@@ -930,12 +1038,21 @@
       '<div class="pause-row"><button class="btn btn-plum" data-act="wardrobe">Wardrobe</button><button class="btn btn-plum" data-act="menu">Menu</button></div></div></div>',
       { menu: false, back: 'title' });
   }
+  function showSistersUnlock() {
+    if (view !== 'end') return;
+    openModal('<div class="rv-rays" aria-hidden="true"></div><p class="rv-kicker">New heroes!</p><div class="rv-gift sis">' + sisters(0) + '</div>' +
+      '<h3 class="rv-name">You unlocked THE SISTERS!</h3><p class="rv-note">Florence and Delilah can run together.</p>' +
+      '<div class="rv-btns"><button class="btn btn-gold" data-act="pickSisters" data-autofocus>Run as the Sisters</button><button class="btn btn-plum" data-act="modalClose">Lovely</button></div>', { cls: 'reveal' });
+    sfx('win'); vib([20, 50, 20, 50, 30]); later(function () { var g = $('.rv-gift', T.modal); if (g) burstAt(g, 34, { r: 6 }); confetti(50); }, 150);
+  }
   function endRow(label, valHtml, cls, i) { return '<div class="er ' + (cls || '') + '" style="--i:' + i + '"><span class="er-l">' + label + '</span><b class="er-v">' + valHtml + '</b></div>'; }
   function showEnd(d, res) {
     var s = SCR.end.el, finale = d.reason === 'finale', rows = '', i = 0;
-    $('.end-medal', s).innerHTML = finale ? '<div class="trophy">' + ic('trophy') + '</div>' : head(3, 'xl');
-    $('.end-kicker', s).textContent = finale ? 'Christmas Quest complete' : 'Caught by the Cheery Crew';
-    $('.end-title', s).textContent = finale ? COPY.finale[0] : pick(COPY.caught);
+    var hero = Eco.character();
+    $('.end-medal', s).innerHTML = finale ? '<div class="trophy">' + ic('trophy') + '</div>' : heroFace(hero, 3, 'xl');
+    s.dataset.hero = hero;
+    $('.end-kicker', s).textContent = finale ? 'Christmas Quest complete' : COPY.kicker[hero];
+    $('.end-title', s).textContent = finale ? COPY.finale[0] : pick(hero === 'delilah' ? COPY.caughtD : hero === 'sisters' ? COPY.caughtS : COPY.caught);
     $('.end-sub', s).textContent = finale ? COPY.finale[1] : '';
     s.classList.toggle('finale', finale);
     rows += endRow('Score', '<span class="cu" data-to="' + res.score + '">0</span>' + (res.newBest ? '<em class="newbest">New best!' + ic('sparkle') + '</em>' : ''), 'er-score', i++);
@@ -953,6 +1070,7 @@
     $$('.cu', s).forEach(function (n, k) { later(function () { countUp(n, +n.dataset.to, 900 + k * 150); if (+n.dataset.to > 0) sfx('coin2'); }, 500 + k * 280); });
     if (res.newBest) later(function () { var nb = $('.newbest', s); if (nb) burstAt(nb, 18, { r: 4 }); sfx('perfect'); }, 1300);
     if (finale) { confetti(70); later(function () { confetti(40); }, 1800); }
+    if (res.sistersNew) later(showSistersUnlock, reduced() ? 400 : 2600);
     vib(finale ? [20, 60, 20, 60, 40] : 30);
   }
 
@@ -967,8 +1085,9 @@
   function buildWardrobe() {
     regScreen('wardrobe', 'scr-panel scr-wardrobe',
       '<div class="panel dock">' + panelHead('Wardrobe') +
+      '<div class="hero-slot"></div>' +
       '<div class="tabs" role="tablist">' + TABS.map(function (t) { return '<button class="tab" role="tab" data-act="wtab" data-tab="' + t[0] + '"><i>' + ic(t[2]) + '</i>' + t[1] + '</button>'; }).join('') + '</div>' +
-      '<div class="p-body scroll"><div class="cards"></div></div>' +
+      '<div class="p-body scroll"><p class="w-note" hidden></p><div class="cards"></div></div>' +
       '<footer class="w-detail"><div class="wd-tx"><b class="wd-name"></b><small class="wd-sub"></small></div><button class="btn btn-gold wd-btn" data-act="wact"></button></footer></div>',
       { enter: enterWardrobe, leave: function () { game('preview', Eco.equipped()); } });
   }
@@ -980,6 +1099,7 @@
   function enterWardrobe(o) {
     var e = Eco.equipped(); W.sel = { outfit: e.outfit, pet: e.pet, trail: e.trail };
     if (o && o.tab) W.tab = o.tab;
+    $('.hero-slot', SCR.wardrobe.el).innerHTML = heroPickHtml(true);
     renderWardrobe(true);
     game('preview', W.sel);
   }
@@ -997,6 +1117,9 @@
       c.classList.toggle('owned', owned); c.classList.toggle('worn', on); c.classList.toggle('sel', W.sel[kind] === id); c.setAttribute('aria-selected', W.sel[kind] === id ? 'true' : 'false');
       st.innerHTML = on ? '<span class="st-worn">' + ic('check') + 'Wearing</span>' : owned ? '<span class="st-own">Owned</span>' : '<span class="st-price"><i>' + ic('coin') + '</i>' + fmt(it.price) + '</span>';
     });
+    var na = kind === 'outfit' && Eco.character() === 'delilah', note = $('.w-note', r);
+    note.hidden = !na; cards.classList.toggle('na', na);
+    if (na) note.textContent = 'Delilah wears her rainbow jacket — pick Florence or the Sisters to change outfits.';
     var id = W.sel[kind], it = cat[id], owned = Eco.owns(kind, id), on = eq[kind] === id, btn = $('.wd-btn', r);
     $('.wd-name', r).textContent = it.name;
     var sub = kind === 'pet' && it.blurb ? it.blurb : (TAGLINE[kind][id] || '');
@@ -1004,13 +1127,15 @@
     if (!owned && GD.catalog.advent) { for (var n in GD.catalog.advent) { var a = GD.catalog.advent[n]; if (a[kind] === id && !(kind === 'outfit' && it.advent)) sub += ' · also in Advent door ' + n; } }
     $('.wd-sub', r).textContent = sub;
     btn.classList.remove('btn-gold', 'btn-plum', 'btn-ghost', 'is-buy');
-    if (on) { btn.innerHTML = ic('check') + 'Wearing'; btn.classList.add('btn-ghost'); btn.disabled = true; }
+    if (na) { btn.innerHTML = 'Florence only'; btn.classList.add('btn-ghost'); btn.disabled = true; }
+    else if (on) { btn.innerHTML = ic('check') + 'Wearing'; btn.classList.add('btn-ghost'); btn.disabled = true; }
     else if (owned) { btn.innerHTML = 'Wear it'; btn.classList.add('btn-gold'); btn.disabled = false; }
     else { btn.innerHTML = '<i class="wd-coin">' + ic('coin') + '</i>Buy ' + fmt(it.price); btn.classList.add('btn-gold', 'is-buy'); btn.disabled = false; btn.classList.toggle('poor', Eco.coins() < it.price); }
     refreshBank();
   }
   UI._refreshWardrobe = function () { if (view === 'wardrobe') renderWardrobe(false); };
   function wardrobeAct() {
+    if (W.tab === 'outfit' && Eco.character() === 'delilah') { sfx('deny'); return; }
     var kind = W.tab, id = W.sel[kind], it = Eco.item(kind, id), btn = $('.wd-btn', SCR.wardrobe.el);
     if (Eco.owns(kind, id)) {
       if (Eco.equip(kind, id)) { sfx('ui'); vib(10); renderWardrobe(false); burstAt($('.card.sel', SCR.wardrobe.el), 8, { r: 3.2 }); }
@@ -1146,7 +1271,8 @@
     var unlocked = Eco.unlocked().filter(function (id) { return before.indexOf(id) < 0; });
     Missions.onEvent('run:end', d); Missions.save();
     var mcoins = 0; RUN.missionsDone.forEach(function (m) { mcoins += m.reward; });
-    var res = { score: score, distance: dist, coins: coins, bonus: bonus, newBest: newBest, best: Math.max(prev, score), mode: mode, unlocked: unlocked, missionCoins: mcoins };
+    var sistersNew = finale && Eco.unlockSisters();
+    var res = { sistersNew: sistersNew, score: score, distance: dist, coins: coins, bonus: bonus, newBest: newBest, best: Math.max(prev, score), mode: mode, unlocked: unlocked, missionCoins: mcoins };
     hudEl.effect.classList.remove('on'); T.banners.innerHTML = ''; T.hints.innerHTML = '';
     if (reason === 'caught' || finale) {
       showEnd(d, res); if (!finale) music('over');
@@ -1171,6 +1297,8 @@
       pickSeason = id; $$('.season-card', SCR.endless.el).forEach(function (c) { c.classList.toggle('sel', c.dataset.id === id); });
     },
     startEndless: function () { startRun('endless', pickSeason); },
+    hero: function (b) { pickHero(b.dataset.id, b); },
+    pickSisters: function (b) { closeModal(); Eco.setCharacter('sisters'); game('preview', Eco.equipped()); refreshHeroes(); sfx('buy'); UI.toast('The Sisters are running together!', { kind: 'good', icon: 'sparkle' }); },
     wardrobe: function () { show('wardrobe'); },
     advent: function () { show('advent'); },
     missions: function () { show('missions'); },
@@ -1269,6 +1397,7 @@
     MISSION_EVENTS.forEach(function (n) { if (n !== 'run:end') B.on(n, function (d) { if (n === 'run:start') return; Missions.onEvent(n, d); }); });
     B.on('run:start', function (d) { Missions.onEvent('run:start', d); });
     B.on('coins:changed', function () { refreshBank(); });
+    B.on('character:changed', function () { refreshAvatar(); });
   }
 
   /* ================================================================== frame loop + boot */
@@ -1302,6 +1431,7 @@
     wireDom(); wireBus();
     refreshBank();
     requestAnimationFrame(frame);
+    if (U.qs && U.qs('unlock') === 'sisters') Eco.unlockSisters();
     var first = !S.get('nameAsked') && !GD.save.has('name');
     show(first ? 'name' : 'title');
     game('lobby', true); game('preview', Eco.equipped());
@@ -1311,6 +1441,7 @@
     for (k in ICONS) h += '<div style="text-align:center;color:#FFC83D"><div style="width:64px;height:64px;margin:auto">' + ic(k) + '</div>' + k + '</div>';
     for (kind in ART) for (id in ART[kind]) h += '<div style="text-align:center"><div style="width:72px;height:72px;margin:auto;border-radius:50%;background:#2d1b52">' + art(kind, id) + '</div>' + kind + ':' + id + '</div>';
     for (k = 0; k < 5; k++) h += '<div style="text-align:center"><div style="width:72px;height:72px;margin:auto">' + head(k) + '</div>head' + k + '</div>';
+    ['delilah', 'sisters'].forEach(function (hid) { for (k = 0; k < 5; k++) h += '<div style="text-align:center"><div style="width:110px;height:110px;margin:auto">' + heroFace(hid, k) + '</div>' + hid + k + '</div>'; });
     return h;
   }, show: show, openModal: openModal, burst: burst, confetti: confetti, showEnd: showEnd, banner: banner, hudFrame: hudFrame, state: function () { return { view: view, hudOn: hudOn, modal: !!modalOpen }; }, normalise: normalise, MISSIONS: MISSIONS, COPY: COPY, advLayout: advLayout, renderAdvent: renderAdvent };
 })();

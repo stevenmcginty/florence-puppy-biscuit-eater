@@ -222,7 +222,7 @@
   }
   function bodyMat(ghost) {
     return ghost ? skinMat('bodyGhost', { rim: 0.9, rimColor: 0x9fe8ff, opacity: 0.42, emissive: 0x2a5a78, emissiveIntensity: 0.35 })
-      : skinMat('body', { rim: 0.5, rimColor: 0xa8b4ff, vcGlow: 0.2, emissive: 0x000000 });
+      : skinMat('body', { rim: 1.5, rimColor: 0xe0d2ff, vcGlow: 0.48, emissive: 0x000000 });
   }
   function glowMat() { return skinMat('glow', { vcGlow: 1, emissive: 0x000000, rim: 0.2, rimColor: 0xffffff }); }
 
@@ -285,7 +285,7 @@
   function wob(t, f, ph) { return sin(t * f + ph) * 0.6 + sin(t * f * 2.17 + ph * 1.7) * 0.4; }
 
   /* ================================================================== FLORENCE */
-  var C_SKIN = 0xd6dae6, C_HAIR = 0x1a1624, C_BLOUSE = 0x383049, C_DRESS = 0x282339, C_BOOT = 0x15111d, C_SILVER = 0xcdd2e4, C_TIE = 0xb5224d, C_WHITE = 0xf4f0eb, C_GOLD = 0xf2c14e;
+  var C_SKIN = 0xd6dae6, C_HAIR = 0x3a3258, C_BLOUSE = 0x4a4062, C_DRESS = 0x282339, C_BOOT = 0x15111d, C_SILVER = 0xcdd2e4, C_TIE = 0xb5224d, C_WHITE = 0xf4f0eb, C_GOLD = 0xf2c14e;
   var FD = null, FB = null, FGEO = {}, FBODY = null;
 
   function florenceDef() {
@@ -305,6 +305,7 @@
     d.bone('cp0', 'spine', 0, 0.99, 0.14); d.bone('cp1', 'cp0', 0, 0.78, 0.17); d.bone('cp2', 'cp1', 0, 0.55, 0.19);
     d.bone('sc0', 'spine', 0.13, 0.96, 0.08); d.bone('sc1', 'sc0', 0.15, 0.78, 0.1); d.bone('sc2', 'sc1', 0.16, 0.6, 0.12);
     d.bone('ht0', 'head', 0, 1.38, 0); d.bone('ht1', 'ht0', 0, 1.56, 0); d.bone('ht2', 'ht1', 0, 1.74, 0);
+    d.bone('dbL0', 'head', -0.37, 1.5, 0.06); d.bone('dbL1', 'dbL0', -0.41, 1.34, 0.08); d.bone('dbR0', 'head', 0.37, 1.5, 0.06); d.bone('dbR1', 'dbR0', 0.41, 1.34, 0.08);
     d.finish();
     FD = d; FB = d.idx;
     return d;
@@ -400,14 +401,14 @@
 
   /* ---- outfits: dress + legs + head-wear + extras. spec: [dress, hemTrim, tights1, tights2] */
   var OUTFIT_STYLE = {
-    classic: { dress: 0x342d50, trim: 0x6a3a96, t1: 0x1b1726, t2: 0xe4e1ee },
-    bobble: { dress: 0x302a48, trim: 0xb5224d, t1: 0x1b1726, t2: 0xe4e1ee },
-    santagloom: { dress: 0x2e2438, trim: 0xd12c3f, t1: 0x1b1726, t2: 0xd9304a },
-    elfgoth: { dress: 0x193328, trim: 0xd12c3f, t1: 0x15201a, t2: 0x48b878 },
-    snowqueen: { dress: 0x1f2646, trim: 0xe9f6ff, t1: 0x2a3466, t2: 0xcfeaff },
-    witchhat: { dress: 0x2a2038, trim: 0xff7a1a, t1: 0x1b1726, t2: 0xff8a22 },
-    bloomcrown: { dress: 0x2a2140, trim: 0x8b5fd0, t1: 0x1b1726, t2: 0xc9b6ec },
-    sunbrella: { dress: 0x27223a, trim: 0xf4efe6, t1: 0x1b1726, t2: 0xf1e6a0 }
+    classic: { dress: 0x4e4866, trim: 0x6a3a96, t1: 0x1b1726, t2: 0xe4e1ee },
+    bobble: { dress: 0x4a455f, trim: 0xb5224d, t1: 0x1b1726, t2: 0xe4e1ee },
+    santagloom: { dress: 0x494051, trim: 0xd12c3f, t1: 0x1b1726, t2: 0xd9304a },
+    elfgoth: { dress: 0x364d43, trim: 0xd12c3f, t1: 0x15201a, t2: 0x48b878 },
+    snowqueen: { dress: 0x3c425e, trim: 0xe9f6ff, t1: 0x2a3466, t2: 0xcfeaff },
+    witchhat: { dress: 0x453c51, trim: 0xff7a1a, t1: 0x1b1726, t2: 0xff8a22 },
+    bloomcrown: { dress: 0x453d58, trim: 0x8b5fd0, t1: 0x1b1726, t2: 0xc9b6ec },
+    sunbrella: { dress: 0x433e53, trim: 0xf4efe6, t1: 0x1b1726, t2: 0xf1e6a0 }
   };
 
   function tightsGeo(sx, st) {
@@ -600,11 +601,13 @@
   /* ---- shield umbrella + parasol (shared geometry) */
   var UMBG = null, PARG = null, _glowStatic = null;
   function glowStatic() { return _glowStatic || (_glowStatic = M.vc({ vcGlow: 1, emissive: 0x000000, rim: 0.15, rimColor: 0xffffff })); }
-  function umbrellaGeo() {
-    if (UMBG) return UMBG;
+  var UMBG2 = null, RAINBOW = [0xff6fae, 0xffd23f, 0x4aa8ff, 0x9a5cd6];
+  function umbrellaGeo(rb) {
+    if (rb && UMBG2) return UMBG2;
+    if (!rb && UMBG) return UMBG;
     var segs = 12, R = 1.08;
     var dome = lat([[0, 0.52], [0.36, 0.47], [0.72, 0.34], [0.95, 0.17], [R, 0.04]], segs, 0x15101f);
-    facePaint(dome, function (x, y, z) { return Math.floor((Math.atan2(z, x) / TAU + 1) * segs) % 2 ? 0x34245a : 0x14101e; });
+    facePaint(dome, function (x, y, z) { if (rb) return RAINBOW[Math.floor((Math.atan2(z, x) / TAU + 1) * segs) % 4]; return Math.floor((Math.atan2(z, x) / TAU + 1) * segs) % 2 ? 0x34245a : 0x14101e; });
     warp(dome, function (p) { var a = Math.atan2(p[2], p[0]), r = sqrt(p[0] * p[0] + p[2] * p[2]); if (p[1] < 0.1) { var sc = abs(sin(a * segs / 2)); p[1] += (sc - 1) * 0.07; p[0] *= 1 - 0.04 * (1 - sc); p[2] *= 1 - 0.04 * (1 - sc); } });
     bakeLight(dome, { top: 0.25, bottom: 0.3 });
     var main = mg([dbl(dome, 0.01), cy(0.016, 0.016, 0.95, 5, 0x1a1522, [0, 0.0, 0]), arc(0.07, 0.018, 3.4, C_GOLD, [0.07, -0.46, 0], [0, 0, 0.1]),
@@ -613,6 +616,7 @@
     for (i = 0; i < segs; i++) { var a = (i + 0.5) / segs * TAU; gl.push(ico(0.032, 0, 0xe6d7ff, [cos(a) * R, 0.0, sin(a) * R])); }
     gl.push(mk(new THREE.TorusGeometry(R, 0.018, 4, 36), 0xb58cff, [0, 0.03, 0], [PI / 2, 0, 0], null, false));
     var glow = boost(mg(gl), 2.8);
+    if (rb) { UMBG2 = { main: main, glow: glow }; return UMBG2; }
     UMBG = { main: main, glow: glow };
     return UMBG;
   }
@@ -632,16 +636,100 @@
   var ANIMS = { idle: 1, run: 1, jump: 1, fall: 1, slide: 1, stumble: 1, cheer: 1, sleigh: 1, dance_l: 1, dance_u: 1, dance_r: 1, dance_idle: 1, caught: 1 };
   function envw(t, a, b, c, d) { return sstep(a, b, t) * (1 - sstep(c, d, t)); }
 
+  /* ================================================================== DELILAH (Florence's little sister) */
+  var DK = { pink: 0xff6fae, purple: 0x9a5cd6, yellow: 0xffd23f, blue: 0x4aa8ff, cream: 0xfff1d6, skin: 0xffe1cf, hair: 0xefba50, hairD: 0xd29a34, white: 0xfffaf5 };
+  var DGEO = null;
+  function delilahGeo() {
+    if (DGEO) return DGEO;
+    var d = florenceDef(), ps = new PartSet(d), gl = new PartSet(d, true), s, i, K = DK;
+    // head, face
+    var hd = ell(0.425, 0.39, 0.395, K.skin, [0, 1.19, 0], null, 16, 11);
+    vPaint(hd, function (x, y, z, nx, ny, nz, c) { var k = 1 + 0.08 * max(ny, 0) - 0.08 * max(-ny, 0); c[0] *= k; c[1] *= k * 0.99; c[2] *= k * 0.99; });
+    ps.rigid(hd, 'head');
+    ps.rigid(mg([cy(0.085, 0.095, 0.12, 8, K.skin, [0, 1.0, 0]), ell(0.05, 0.06, 0.03, 0xffc9b8, [-0.415, 1.15, 0.03], null, 5, 4), ell(0.05, 0.06, 0.03, 0xffc9b8, [0.415, 1.15, 0.03], null, 5, 4),
+      ell(0.03, 0.026, 0.026, 0xffc3b0, [0, 1.12, -0.39], null, 6, 4)]), 'head');
+    for (s = -1; s <= 1; s += 2) {
+      var en = s < 0 ? 'eyeL' : 'eyeR', ex = s * 0.15;
+      ps.rigid(mg([ell(0.052, 0.066, 0.024, 0x1b0f1a, [ex, 1.16, -0.368], null, 9, 7), ell(0.018, 0.02, 0.01, 0xffffff, [ex - s * 0.014, 1.185, -0.388], null, 5, 4), ell(0.009, 0.009, 0.006, 0xffffff, [ex + s * 0.016, 1.14, -0.39], null, 4, 3, false)]), en);
+      ps.rigid(bx(0.075, 0.013, 0.012, 0xc4923a, [ex, 1.262, -0.372], [0, 0, -s * 0.16]), s < 0 ? 'browL' : 'browR');
+      ps.rigid(ell(0.075, 0.05, 0.014, 0xff93b0, [s * 0.255, 1.07, -0.305], [0, -s * 0.5, 0], 7, 4), 'head');
+    }
+    // big open happy mouth (on the "smile" bone, always shown)
+    var mouth = [[-0.1, 0.0], [-0.092, -0.03], [-0.065, -0.058], [0, -0.07], [0.065, -0.058], [0.092, -0.03], [0.1, 0.0]];
+    ps.rigid(mg([shp(mouth, 0x82172f, [0, 1.025, -0.388], [0, PI, 0]), shp([[-0.05, -0.045], [-0.03, -0.063], [0, -0.068], [0.03, -0.063], [0.05, -0.045], [0.03, -0.035], [-0.03, -0.035]], 0xff7d9c, [0, 1.025, -0.391], [0, PI, 0]),
+      bx(0.12, 0.022, 0.01, 0xffffff, [0, 1.018, -0.392])]), 'smile');
+    // golden hair: scalp + short soft back, fringe, wisps
+    var hs = [0.448, 0.412, 0.412], hc = [0, 1.2, 0.014];
+    var scalp = mk(new THREE.SphereGeometry(1, 24, 6, 0, TAU, 0, 1.2), K.hair, hc, null, hs, false);
+    var back = mk(new THREE.SphereGeometry(1, 16, 3, -0.5236, 4.1888, 1.2, 0.72), K.hair, hc, null, hs, false);
+    var hair = mg([scalp, back]); G.smooth(hair, 180);
+    vPaint(hair, function (x, yy, z, nx, ny, nz, c) {
+      var ph2 = Math.atan2(x, z - 0.014), idx = Math.round(ph2 / 0.2618), k = (idx % 2 ? 0.88 : 1.08);
+      var hl = max(0, ny * 0.7 + nz * 0.2) * (0.3 + 0.7 * sat((yy - 1.2) / 0.3));
+      c[0] = c[0] * k + hl * 0.09; c[1] = c[1] * k + hl * 0.075; c[2] = c[2] * k + hl * 0.03;
+    });
+    ps.rigid(hair, 'head');
+    var wisps = [];
+    for (i = 0; i < 3; i++) { var wa = -0.5 + i * 0.5; wisps.push(cn(0.032, 0.085, 5, K.hair, [sin(wa) * 0.1, 1.6, cos(wa) * 0.06 - 0.02], [cos(wa) * 0.5, 0, -sin(wa) * 0.7])); }
+    ps.rigid(mg(wisps), 'head');
+    // two little bunches with bobbles (springy)
+    for (s = -1; s <= 1; s += 2) {
+      var bn = s < 0 ? ['dbL0', 'dbL1'] : ['dbR0', 'dbR1'], bp = [];
+      bp.push(ell(0.062, 0.062, 0.062, s < 0 ? K.pink : K.yellow, [s * 0.375, 1.5, 0.06], null, 7, 5));
+      for (i = 0; i < 4; i++) bp.push(ell(0.105 - i * 0.012, 0.085, 0.1 - i * 0.012, i % 2 ? K.hairD : K.hair, [s * (0.39 + i * 0.012), 1.43 - i * 0.075, 0.07], null, 7, 5));
+      bp.push(cn(0.05, 0.1, 5, K.hair, [s * 0.405, 1.1, 0.075], [PI, 0, 0]), cy(0.075, 0.075, 0.025, 7, K.purple, [s * 0.388, 1.36, 0.068]));
+      var bg = mg(bp); G.facets(bg, 0.1, 31 + s);
+      ps.chain(bg, bn, function (x, yy) { return clamp((1.42 - yy) / 0.28, 0, 1); });
+    }
+    // patchwork jacket: colour-blocked body, A-line hem, collar, sleeves, pockets
+    var jb = cy(0.165, 0.215, 0.4, 10, K.pink, [0, 0.8, 0], null, [1.18, 1, 0.98], false);
+    facePaint(jb, function (x, y, z) { if (y > 0.93) return K.yellow; if (z < 0) return x < 0 ? K.pink : K.blue; return y > 0.78 ? (x < 0 ? K.blue : K.pink) : (x < 0 ? K.yellow : K.purple); });
+    bakeLight(jb, { top: 0.1, bottom: 0.15 });
+    ps.rigid(jb, 'spine');
+    var jh = lat([[0.2, 0.7], [0.23, 0.64], [0.29, 0.54], [0.33, 0.46]], 12, K.purple);
+    warp(jh, function (p) { var a = Math.atan2(p[2], p[0]), f = sat((0.62 - p[1]) / 0.16); var k = 1 + 0.05 * f * sin(a * 6); p[0] *= k; p[2] *= k; });
+    facePaint(jh, function (x, y, z) { if (y < 0.54) return K.yellow; var a = Math.floor((Math.atan2(z, x) / TAU + 1) * 8) % 4; return [K.purple, K.pink, K.purple, K.blue][a]; });
+    bakeLight(jh, { top: 0.1, bottom: 0.2, y0: 0.46, y1: 0.7 });
+    ps.blend(dbl(jh, 0.008), 'hips', 'skirt', function (x, y) { return sstep(0.72, 0.48, y); });
+    ps.rigid(mg([mk(new THREE.TorusGeometry(0.14, 0.05, 5, 12), K.pink, [0, 0.99, 0], [PI / 2, 0, 0], [1.1, 0.95, 1], false), bx(0.03, 0.4, 0.02, K.white, [0, 0.78, -0.2]),
+      bx(0.1, 0.1, 0.025, K.yellow, [-0.12, 0.66, -0.225], [0, 0.0, 0.1]), bx(0.1, 0.1, 0.025, K.pink, [0.12, 0.66, -0.225], [0, 0.0, -0.1]), ell(0.03, 0.03, 0.02, K.purple, [0, 0.9, -0.215], null, 5, 4),
+      ell(0.03, 0.03, 0.02, K.white, [0, 0.8, -0.215], null, 5, 4), ell(0.03, 0.03, 0.02, K.white, [0, 0.7, -0.215], null, 5, 4)]), 'spine');
+    // hood hanging at the back (swings)
+    var hood = mg([ell(0.25, 0.22, 0.13, K.purple, [0, 0.86, 0.2], null, 9, 7), mk(new THREE.TorusGeometry(0.17, 0.035, 4, 12, PI), K.pink, [0, 0.9, 0.12], [-0.5, 0, 0], [1.2, 1, 1], false), cn(0.07, 0.14, 5, K.blue, [0, 0.68, 0.22], [PI, 0, 0]), ell(0.1, 0.1, 0.05, K.pink, [0, 0.82, 0.3], null, 6, 5)]);
+    bakeLight(hood, { top: 0.12, bottom: 0.2 });
+    ps.chain(hood, ['cp0', 'cp1', 'cp2'], function (x, yy) { return clamp((1.0 - yy) / 0.25, 0, 2); });
+    // sleeves, hands (chubby)
+    var sl = [K.pink, K.blue], cf = [K.purple, K.yellow];
+    for (s = -1; s <= 1; s += 2) {
+      var u = s < 0 ? 'uArmL' : 'uArmR', f = s < 0 ? 'fArmL' : 'fArmR', ax = s * 0.262, si = s < 0 ? 0 : 1;
+      ps.rigid(mg([ell(0.09, 0.08, 0.09, sl[si], [ax, 0.955, 0], null, 7, 5), cy(0.07, 0.062, 0.21, 8, sl[si], [ax, 0.865, 0], null, null, true)]), u);
+      ps.rigid(mg([cy(0.062, 0.058, 0.17, 8, sl[si], [ax + s * 0.006, 0.7, 0], null, null, true), cy(0.068, 0.068, 0.04, 8, cf[si], [ax + s * 0.007, 0.615, 0]), ell(0.065, 0.068, 0.062, K.skin, [ax + s * 0.008, 0.565, 0], null, 7, 5)]), f);
+    }
+    // cream leggings + white/pink trainers
+    for (s = -1; s <= 1; s += 2) {
+      var th = lat([[0.075, 0.54], [0.072, 0.4], [0.068, 0.3], [0.064, 0.22]], 9, K.cream, [s * 0.12, 0, 0], null, null, true);
+      ps.blend(th, s < 0 ? 'thighL' : 'thighR', s < 0 ? 'shinL' : 'shinR', function (x, y) { return clamp((0.34 - y) / 0.14, 0, 1); });
+      var ft = s < 0 ? 'footL' : 'footR', sh = s < 0 ? 'shinL' : 'shinR', bxx = s * 0.12;
+      ps.rigid(mg([bx(0.15, 0.032, 0.27, K.white, [bxx, 0.016, -0.045]), ell(0.088, 0.065, 0.125, K.white, [bxx, 0.08, -0.05], null, 9, 6), ell(0.08, 0.05, 0.06, K.pink, [bxx, 0.065, -0.14], null, 7, 5),
+        bx(0.14, 0.03, 0.03, K.pink, [bxx, 0.12, -0.06]), bx(0.15, 0.01, 0.275, K.pink, [bxx, 0.032, -0.045]), ell(0.04, 0.04, 0.012, K.yellow, [bxx + s * 0.088, 0.09, -0.04], null, 5, 4)]), ft);
+      ps.rigid(mg([cy(0.08, 0.085, 0.08, 8, K.white, [bxx, 0.2, 0]), cy(0.084, 0.084, 0.02, 8, K.pink, [bxx, 0.245, 0])]), sh);
+    }
+    DGEO = ps.add(gl).build({ strength: 0.5, crevice: 0.35 });
+    return DGEO;
+  }
+  A.characters = { florence: { name: 'Florence' }, delilah: { name: 'Delilah' } };
+
+  var D_HAS = { idle: 1, run: 1, jump: 1, slide: 1, stumble: 1, cheer: 1, caught: 1, dance_l: 1, dance_u: 1, dance_r: 1, dance_idle: 1 };
   A.makeFlorence = function (opts) {
     opts = opts || {};
+    var isD = opts.character === 'delilah', baseS = isD ? 0.78 : 1;
     var def = florenceDef(), B = FB, rig = makeRig(def), bones = rig.bones, i;
     var outer = new THREE.Group(), inner = new THREE.Group();
-    outer.name = 'Florence'; outer.add(inner); inner.add(rig.group);
-    var body = florenceBody();
-    var mBody = skinMesh(rig, body.main, bodyMat(false));
+    outer.name = isD ? 'Delilah' : 'Florence'; outer.add(inner); inner.add(rig.group);
+    var mBody = isD ? null : skinMesh(rig, florenceBody().main, bodyMat(false));
     var mOut = null, mGlow = null, outfit = '', ghost = false;
     var P = new Poser(def.n.length), C = P.C;
-    var chPL = new Chain(3, 70, 8.5, 0.7), chPR = new Chain(3, 70, 8.5, 0.7), chSk = new Chain(1, 60, 8), chCape = new Chain(3, 42, 6), chScarf = new Chain(3, 48, 5), chHat = new Chain(3, 62, 6);
+    var chPL = new Chain(3, 70, 8.5, 0.7), chPR = new Chain(3, 70, 8.5, 0.7), chSk = new Chain(1, 60, 8), chCape = new Chain(3, 42, 6), chScarf = new Chain(3, 48, 5), chHat = new Chain(3, 62, 6), chDL = new Chain(2, 58, 6.5, 0.8), chDR = new Chain(2, 58, 6.5, 0.8), idDL = [B.dbL0, B.dbL1], idDR = [B.dbR0, B.dbR1];
     var idPL = [B.pL0, B.pL1, B.pL2], idPR = [B.pR0, B.pR1, B.pR2], idSk = [B.skirt], idCape = [B.cp0, B.cp1, B.cp2], idScarf = [B.sc0, B.sc1, B.sc2], idHat = [B.ht0, B.ht1, B.ht2];
     var rnd = U.rand(opts.seed || 4242);
     // state
@@ -653,6 +741,11 @@
     var tip = new THREE.Vector3();
 
     function ensureOutfit(id) {
+      if (isD) {
+        var dg = delilahGeo();
+        if (!mOut) mOut = skinMesh(rig, dg.main, bodyMat(ghost));
+        outfit = 'jacket'; capeActive = true; hatActive = false; scarfActive = false; return;
+      }
       if (!OUTFIT_STYLE[id]) id = 'classic';
       var g = outfitGeo(id);
       if (!mOut) mOut = skinMesh(rig, g.main, bodyMat(ghost)); else mOut.geometry = g.main;
@@ -665,7 +758,7 @@
     ensureOutfit(opts.outfit || 'classic');
     // shield umbrella & parasol (not skinned)
     function buildUmb() {
-      var g = umbrellaGeo(); umbGroup = new THREE.Group(); umbGroup.visible = false; inner.add(umbGroup);
+      var g = umbrellaGeo(isD); umbGroup = new THREE.Group(); umbGroup.visible = false; inner.add(umbGroup);
       umbMesh = new THREE.Mesh(g.main, M.vc({ rim: 0.7, rimColor: 0xbba2ff, emissive: 0x1d1236, emissiveIntensity: 0.6 })); umbMesh.castShadow = true;
       umbGlow = new THREE.Mesh(g.glow, glowStatic());
       umbGroup.add(umbMesh); umbGroup.add(umbGlow);
@@ -705,7 +798,89 @@
       var T = P.T, s, c, s2, c2, a, b, ex = 0, exZ = 0;   // ex: extra bounce excitation for chains
       lam = 14;
       // ---------------------------------------------------- poses
-      switch (anim) {
+      var key = (isD && D_HAS[anim]) ? 'D_' + anim : anim;
+      switch (key) {
+        case 'D_idle': {
+          var dbn = abs(sin(it * 3.4)), dgg = (it % 4.5) > 3.3 ? 1 : 0, dsw = sin(it * 16) * dgg;
+          P.p(B.hips, 0, dbn * 0.05 + abs(dsw) * 0.03, 0); P.r(B.hips, 0, sin(it * 1.7) * 0.12, sin(it * 2.2) * 0.04 + dsw * 0.08);
+          P.r(B.spine, 0.02, 0, -dsw * 0.05); P.r(B.head, 0.04 - abs(dsw) * 0.1, sin(it * 1.1) * 0.32, sin(it * 2.4) * 0.12 + dgg * 0.1);
+          P.r(B.uArmL, sin(it * 3.4) * 0.3, 0, -0.28 - dgg * 0.35); P.r(B.uArmR, -sin(it * 3.4) * 0.3, 0, 0.28 + dgg * 0.35); P.r(B.fArmL, 0.5, 0, 0); P.r(B.fArmR, 0.5, 0, 0);
+          P.r(B.thighL, sin(it * 3.4) * 0.1, 0, -0.08); P.r(B.thighR, -sin(it * 3.4) * 0.1, 0, 0.08);
+          ex = sin(it * 6.8) * 12 + dgg * sin(it * 16) * 30; lam = 14; break;
+        }
+        case 'D_run': {
+          var dfreq = clamp(1.9 + speed * 0.095, 2.5, 5.1);
+          ph += dt * TAU * dfreq; s = sin(ph); c = cos(ph); c2 = cos(2 * ph);
+          var damp = 0.6 + 0.32 * speedN;
+          P.p(B.hips, 0, (1 - c2) * 0.055 - 0.015, 0); P.r(B.hips, -0.1 - 0.08 * speedN, -s * 0.16, c * 0.09); P.r(B.spine, -0.03, s * 0.2, -c * 0.07);
+          P.r(B.head, 0.06, -s * 0.14, c * 0.1 + sin(ph * 0.5) * 0.05);
+          var dtl = s * 0.85 * damp, dtr = -s * 0.85 * damp, dfl = -(0.3 + 1.0 * max(0, cos(ph - 0.3))), dfr = -(0.3 + 1.0 * max(0, -cos(ph - 0.3)));
+          P.r(B.thighL, dtl, 0, -0.08); P.r(B.thighR, dtr, 0, 0.08); P.r(B.shinL, dfl, 0, 0); P.r(B.shinR, dfr, 0, 0);
+          P.r(B.footL, -(dtl + dfl) * 0.55 + 0.1, 0, 0); P.r(B.footR, -(dtr + dfr) * 0.55 + 0.1, 0, 0);
+          P.r(B.uArmL, -s * 0.75 * damp, 0, -0.62); P.r(B.uArmR, s * 0.75 * damp, 0, 0.62); P.r(B.fArmL, 1.0 - s * 0.3, 0, 0); P.r(B.fArmR, 1.0 + s * 0.3, 0, 0);
+          P.r(B.skirt, 0.05 + c2 * 0.06, 0, s * 0.1);
+          ex = c2 * 36 * (0.4 + speedN); exZ = s * 16 * (0.4 + speedN);
+          break;
+        }
+        case 'D_jump': {
+          var dje = sstep(0, 0.16, t);
+          P.p(B.hips, 0, 0.02, 0); P.r(B.hips, -0.05, 0, 0); P.r(B.head, -0.28 * dje, 0, 0);
+          P.r(B.thighL, 0.95 * dje, 0, -0.15); P.r(B.shinL, -1.2 * dje, 0, 0); P.r(B.thighR, 0.5 * dje, 0, 0.15); P.r(B.shinR, -0.9 * dje, 0, 0); P.r(B.footL, 0.3, 0, 0); P.r(B.footR, 0.3, 0, 0);
+          P.r(B.uArmL, 2.7 * dje, 0, -0.95 * dje); P.r(B.uArmR, 2.7 * dje, 0, 0.95 * dje); P.r(B.fArmL, 0.3, 0, 0); P.r(B.fArmR, 0.3, 0, 0);
+          P.r(B.skirt, -0.35, 0, 0); lam = 18; break;
+        }
+        case 'D_slide': {
+          var dse = sstep(0, 0.12, t), kick = sin(t * 11) * 0.3;
+          P.p(B.hips, 0, -0.34 * dse, -0.06 * dse); P.r(B.hips, -1.3 * dse, 0, 0); P.r(B.spine, 0.05, 0, 0); P.r(B.head, 1.1 * dse, 0, 0);
+          P.r(B.thighL, -0.35 + kick, 0, -0.18); P.r(B.thighR, -0.35 - kick, 0, 0.18); P.r(B.shinL, -1.0 + kick, 0, 0); P.r(B.shinR, -1.0 - kick, 0, 0);
+          P.r(B.uArmL, 2.7, 0, -0.35); P.r(B.uArmR, 2.7, 0, 0.35); P.r(B.fArmL, 0.2, 0, 0); P.r(B.fArmR, 0.2, 0, 0);
+          P.r(B.skirt, 0.2, 0, 0); lam = 20; break;
+        }
+        case 'D_stumble': {
+          var dk2 = exp(-t * 3), dfl2 = sin(t * 24) * dk2, dplop = sstep(0.1, 0.25, t) * (1 - sstep(0.8, 1.1, t));
+          P.p(B.hips, 0, -0.27 * dplop, 0.0); P.r(B.hips, 0.1 * dplop - 0.2 * (1 - sstep(0, 0.12, t)), 0, dfl2 * 0.12); P.r(B.spine, -0.1 * dplop, 0, -dfl2 * 0.08); P.r(B.head, -0.15 * dplop + 0.1, dfl2 * 0.2, 0.2 * sin(t * 20) * dk2);
+          P.r(B.thighL, 1.5 * dplop + dfl2 * 0.5, 0, -0.35 * dplop); P.r(B.thighR, 1.5 * dplop - dfl2 * 0.5, 0, 0.35 * dplop); P.r(B.shinL, -0.15 * dplop, 0, 0); P.r(B.shinR, -0.15 * dplop, 0, 0); P.r(B.footL, 0.3 * dplop, 0, 0); P.r(B.footR, 0.3 * dplop, 0, 0);
+          P.r(B.uArmL, 0.6 * dplop + dfl2 * 1.2 + 1.2 * dk2, 0, -1.0 * dplop - 0.6 * dk2); P.r(B.uArmR, 0.6 * dplop - dfl2 * 1.2 + 1.2 * dk2, 0, 1.0 * dplop + 0.6 * dk2);
+          P.p(B.root, 0, sin(clamp((t - 0.85) / 0.3, 0, 1) * PI) * 0.2, 0); P.p(B.browL, 0, 0.03, 0); P.p(B.browR, 0, 0.03, 0);
+          ex = dfl2 * 40; exZ = dfl2 * 30; lam = 24; break;
+        }
+        case 'D_cheer': {
+          var dcb = abs(sin(t * 7)), dpm = sin(t * 14) * 0.2;
+          P.p(B.root, 0, dcb * 0.28, 0); P.r(B.hips, 0, sin(t * 7) * 0.1, 0); P.r(B.head, -0.25, 0, sin(t * 7) * 0.12);
+          P.r(B.uArmL, 2.75 + dpm, 0, -0.78); P.r(B.uArmR, 2.75 - dpm, 0, 0.78); P.r(B.thighL, 0.5 * dcb, 0, -0.1); P.r(B.shinL, -0.8 * dcb, 0, 0); P.r(B.thighR, 0.3 * dcb, 0, 0.1); P.r(B.shinR, -0.6 * dcb, 0, 0);
+          ex = (dcb - 0.5) * -40; lam = 20; break;
+        }
+        case 'D_caught': {
+          var dtr = sin(it * 26) * 0.045;
+          P.p(B.hips, 0, -0.03 + abs(dtr) * 0.4, 0); P.r(B.hips, 0.05, dtr * 2, dtr); P.r(B.spine, 0.12, 0, -dtr); P.r(B.head, -0.05 + abs(dtr), 0, 0.22 + dtr * 2);
+          P.r(B.uArmL, 1.55, 0, -0.1 + dtr * 3); P.r(B.uArmR, 1.55, 0, 0.1 - dtr * 3); P.r(B.fArmL, 1.7, 0, 0); P.r(B.fArmR, 1.7, 0, 0);
+          P.r(B.thighL, 0.0, 0, -0.04); P.r(B.thighR, 0.0, 0, 0.04); ex = dtr * 400; lam = 16; break;
+        }
+        case 'D_dance_idle': {
+          var dbt = it * 112 / 60, dbs = sin(dbt * PI), dbi = Math.floor(dbt), dod = dbi % 2 ? 1 : -1;
+          P.p(B.hips, 0, abs(dbs) * 0.06, 0); P.r(B.hips, 0, 0, dbs * 0.2); P.r(B.spine, 0, dod * 0.1, -dbs * 0.1); P.r(B.head, 0, 0, dbs * 0.25);
+          P.r(B.uArmL, 0.4, 0, -0.8 - dbs * 0.5); P.r(B.uArmR, 0.4, 0, 0.8 - dbs * 0.5); P.r(B.fArmL, 0.8, 0, 0); P.r(B.fArmR, 0.8, 0, 0);
+          P.r(B.thighL, dod > 0 ? 0.4 : 0, 0, -0.1); P.r(B.thighR, dod > 0 ? 0 : 0.4, 0, 0.1); P.r(B.shinL, dod > 0 ? -0.6 : 0, 0, 0); P.r(B.shinR, dod > 0 ? 0 : -0.6, 0, 0);
+          ex = dbs * 20; exZ = dod * 10; lam = 26; break;
+        }
+        case 'D_dance_l': case 'D_dance_r': {
+          var dm = anim === 'dance_l' ? 1 : -1, de = sstep(0, 0.05, t) * (1 - sstep(0.36, 0.55, t)), dw = sin(t * 22) * de;
+          P.p(B.hips, 0, 0.03 * de, 0); P.r(B.hips, 0, dm * 0.5 * de, dm * -0.15 * de + dw * 0.1); P.r(B.spine, 0, dm * 0.3 * de, dw * 0.1); P.r(B.head, 0, dm * 0.4 * de, dm * -0.3 * de);
+          P.r(B.uArmL, 1.0 * de + dw * 0.6, 0, -(dm > 0 ? 1.4 : 0.5) * de); P.r(B.uArmR, 1.0 * de - dw * 0.6, 0, (dm > 0 ? 0.5 : 1.4) * de);
+          P.r(B.thighL, 0.4 * de, 0, -0.2 * de); P.r(B.thighR, 0.2 * de, 0, 0.2 * de); P.r(B.shinL, -0.5 * de, 0, 0); P.r(B.shinR, -0.3 * de, 0, 0);
+          ex = dw * 30; exZ = -dm * 20 * de; lam = 30;
+          if (t > 0.6) { anim = 'dance_idle'; t = 0; }
+          break;
+        }
+        case 'D_dance_u': {
+          var du = sstep(0, 0.05, t) * (1 - sstep(0.36, 0.55, t)), dfp = sin(t * 26) * du;
+          P.p(B.root, 0, abs(sin(t * 12)) * 0.14 * du, 0); P.r(B.head, -0.3 * du, 0, 0);
+          P.r(B.uArmL, 2.8 * du + dfp * 0.3, 0, -0.9 * du); P.r(B.uArmR, 2.8 * du - dfp * 0.3, 0, 0.9 * du);
+          P.r(B.thighL, 0.5 * du, 0, -0.15); P.r(B.thighR, 0.35 * du, 0, 0.15); P.r(B.shinL, -0.8 * du, 0, 0); P.r(B.shinR, -0.6 * du, 0, 0);
+          ex = 24 * du; lam = 30;
+          if (t > 0.6) { anim = 'dance_idle'; t = 0; }
+          break;
+        }
         case 'run': {
           var freq = clamp(1.7 + speed * 0.09, 2.3, 4.9);
           ph += dt * TAU * freq;
@@ -849,9 +1024,10 @@
       // ---------------------------------------------------- face
       blinkT -= dt;
       if (blinkT <= 0 && blinkClose <= 0) { blinkClose = 0.13; blinkT = 2.2 + rnd() * 3.5; }
-      var bl = 1;
+      var bl = 1, dOpen = 1;
       if (blinkClose > 0) { blinkClose -= dt; var bp = 1 - abs(blinkClose / 0.13 * 2 - 1); bl = 1 - 0.93 * clamp(bp * 1.6, 0, 1); }
-      var wantSmile = smileOn || anim === 'caught';
+      if (isD && (anim === 'caught' || anim === 'cheer')) dOpen = 0;
+      var wantSmile = isD || smileOn || anim === 'caught';
       smileV += ((wantSmile ? 1 : 0) - smileV) * (1 - exp(-dt * 20));
       // ---------------------------------------------------- big head / giant / squash
       headS += ((bigHead ? 1.85 : 1) - headS) * (1 - exp(-dt * 9));
@@ -869,6 +1045,10 @@
       if (hatActive) { chHat.step(dt, exA * 0.8, exL * 0.8, -leanX * 0.5 - stream * 0.4, 0, -0.25 - stream * 0.2, 0); chHat.write(P, idHat); }
       if (scarfActive) { chScarf.step(dt, exA, exL + sin(it * 9) * 8 * speedN, -0.2 - stream * 1.1, 0.05, -0.25, 0.0); chScarf.write(P, idScarf); }
       if (capeActive) { chCape.step(dt, exA * 0.7, exL * 0.7, -0.1 - stream * 0.9 - leanX * 0.5, 0, -0.15, 0); chCape.write(P, idCape); }
+      if (isD) {
+        chDL.step(dt, exA * 0.9, exL * 0.9 + sin(it * 5) * 3, -leanX * 0.4 - stream * 0.45, -leanZ * 0.3 - flare * 0.6, -0.1, 0); chDL.write(P, idDL);
+        chDR.step(dt, exA * 0.9, exL * 0.9 + sin(it * 5 + 1) * 3, -leanX * 0.4 - stream * 0.45, -leanZ * 0.3 + flare * 0.6, -0.1, 0); chDR.write(P, idDR);
+      }
       // ---------------------------------------------------- go
       P.apply(dt, lam, bones, def.rest);
       // squash & stretch spring (overrides the root scale)
@@ -876,12 +1056,14 @@
       bones[B.root].scale.set(1 - sq * 0.5, 1 + sq, 1 - sq * 0.5);
       // face overrides (snappy)
       bones[B.eyeL].scale.y = bones[B.eyeR].scale.y = bl * (anim === 'caught' ? 1.08 : 1);
+      if (isD && dOpen === 0) bones[B.eyeL].scale.y = bones[B.eyeR].scale.y = 0.2;
       var mS = 1 - smileV;
       bones[B.mouth].scale.set(max(0.001, mS), max(0.001, mS), 1);
       var sm = bones[B.smile]; var sv = max(0.001, smileV);
-      sm.scale.set(sv * (1 + 0.1 * sin(it * 13)), sv * (1 + 0.12 * sin(it * 17 + 1)), 1);
-      sm.rotation.z = smileV * 0.07 * sin(it * 23);
-      inner.scale.setScalar(giantS);
+      if (isD) { var op = (anim === 'jump' || anim === 'cheer' || anim === 'dance_u' || anim === 'caught') ? 1.3 : 1; sm.scale.set(sv * (1 + 0.04 * sin(it * 9)) * (1 + 0.1 * (op - 1)), sv * (op + 0.06 * sin(it * 11 + 1)), 1); sm.rotation.z = 0; }
+      else { sm.scale.set(sv * (1 + 0.1 * sin(it * 13)), sv * (1 + 0.12 * sin(it * 17 + 1)), 1);
+      sm.rotation.z = smileV * 0.07 * sin(it * 23); }
+      inner.scale.setScalar(giantS * baseS);
       // umbrella shield / parasol
       umbV += ((umbOn ? 1 : 0) - umbV) * (1 - exp(-dt * (umbOn ? 14 : 22)));
       if (umbGroup) {
@@ -902,19 +1084,19 @@
     function easeBack(v) { return v < 1 ? 1 - Math.pow(1 - v, 3) + (v > 0.7 ? sin((v - 0.7) / 0.3 * PI) * 0.06 : 0) : 1; }
 
     var F = {
-      object3d: outer, height: 1.5, rig: rig,
+      object3d: outer, height: 1.5 * baseS, rig: rig, character: isD ? 'delilah' : 'florence',
       play: function (name) { setAnim(name); },
       update: update,
-      setOutfit: function (id) { if (id !== outfit) ensureOutfit(id); },
+      setOutfit: function (id) { if (isD) return; if (id !== outfit) ensureOutfit(id); },
       getOutfit: function () { return outfit; },
       setGhost: function (on) {
         ghost = !!on; var mt = bodyMat(ghost);
-        mBody.material = mt; if (mOut) mOut.material = mt; if (mGlow) mGlow.material = ghost ? mt : glowMat();
+        if (mBody) mBody.material = mt; if (mOut) mOut.material = mt; if (mGlow) mGlow.material = ghost ? mt : glowMat();
         for (var k = 0; k < rig.meshes.length; k++) rig.meshes[k].castShadow = !ghost;
       },
       setBigHead: function (on) { bigHead = !!on; },
       setGiant: function (on) { giant = !!on; },
-      setSmile: function (on) { smileOn = !!on; },
+      setSmile: function (on) { if (!isD) smileOn = !!on; },
       setUmbrella: function (on) { if (on && !umbGroup) buildUmb(); umbOn = !!on; if (!on && !umbGroup) umbV = 0; },
       setParasol: function (on) { if (on && !parGroup) buildPar(); parOn = !!on; },
       setBlink: function (on) {
